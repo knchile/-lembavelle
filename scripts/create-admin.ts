@@ -6,6 +6,10 @@
  * The password is read from the ADMIN_PASSWORD environment variable or
  * prompted interactively (input hidden). If the user already exists, only the
  * role is changed and the password is left untouched.
+ *
+ * With --promote-only the script never creates an account: it promotes an
+ * existing user (who chose their own password at sign-up) or does nothing.
+ * The Vercel build uses this with BOOTSTRAP_ADMIN_EMAIL.
  */
 import { createInterface } from "node:readline";
 import { sql } from "drizzle-orm";
@@ -44,6 +48,11 @@ async function main() {
     .select()
     .from(schema.users)
     .where(sql`lower(${schema.users.email}) = ${email}`);
+  if (!existing && process.argv.includes("--promote-only")) {
+    console.log(`No account for ${email} yet: sign up on the site first, then redeploy.`);
+    await client.end();
+    return;
+  }
   if (existing) {
     await db
       .update(schema.users)
