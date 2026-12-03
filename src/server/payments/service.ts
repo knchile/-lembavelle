@@ -19,6 +19,7 @@ import {
   lipilaAmountToMinor,
   lipilaConfig,
   normalizeStatus,
+  normalizeZambianMsisdn,
   type LipilaTransaction,
 } from "./lipila";
 
@@ -199,23 +200,26 @@ export async function initiatePayment(opts: {
         currency: order.currency,
         accountNumber: opts.msisdn,
         narration,
+        referenceData: order.reference,
         email: order.customerEmail,
         callbackUrl: callbackUrl(),
       });
     } else {
       const [first, ...rest] = order.customerName.trim().split(/\s+/);
+      const phone = normalizeZambianMsisdn(order.customerPhone) ?? order.customerPhone.replace(/[^\d]/g, "");
       tx = await createCardCollection({
         referenceId: providerReference,
         amountMinor: order.totalMinor,
         currency: order.currency,
         narration,
-        accountNumber: order.customerPhone.replace(/[^\d]/g, "") || order.reference,
+        accountNumber: phone || order.reference,
+        referenceData: order.reference,
         backUrl: `${env.appUrl}/checkout/${order.reference}?t=${encodeURIComponent(opts.accessToken)}`,
         callbackUrl: callbackUrl(),
         customer: {
           firstName: first,
           lastName: rest.join(" ") || first,
-          phoneNumber: order.customerPhone.replace(/[^\d]/g, ""),
+          phoneNumber: phone,
           email: order.customerEmail,
           city: opts.card?.city ?? "",
           country: order.customerCountry === "OTHER" ? "ZM" : order.customerCountry,

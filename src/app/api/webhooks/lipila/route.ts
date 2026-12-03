@@ -47,7 +47,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  const referenceId = typeof payload?.referenceId === "string" ? payload.referenceId.slice(0, 64) : null;
+  // Lipila documents two shapes: the flat callback body ({ referenceId, status, … })
+  // and the Standard Webhooks envelope ({ type, data: { referenceId, … } }).
+  const body =
+    payload && typeof payload.data === "object" && payload.data !== null && !("referenceId" in payload)
+      ? (payload.data as Record<string, unknown>)
+      : payload;
+  const referenceId = typeof body?.referenceId === "string" ? body.referenceId.slice(0, 64) : null;
   const [payment] = referenceId
     ? await db.select().from(schema.payments).where(eq(schema.payments.providerReference, referenceId))
     : [];
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
         source: "webhook",
         externalEventId: headers.id.slice(0, 128),
         signatureValid: secretConfigured ? true : null,
-        status: typeof payload?.status === "string" ? payload.status.slice(0, 40) : null,
+        status: typeof body?.status === "string" ? body.status.slice(0, 40) : null,
         payload,
         note: secretConfigured ? null : "No webhook secret configured: treated as an unauthenticated hint only",
       })
@@ -73,7 +79,7 @@ export async function POST(req: Request) {
       paymentId: payment?.id ?? null,
       source: "webhook",
       signatureValid: secretConfigured ? true : null,
-      status: typeof payload?.status === "string" ? payload.status.slice(0, 40) : null,
+      status: typeof body?.status === "string" ? body.status.slice(0, 40) : null,
       payload,
     });
   }

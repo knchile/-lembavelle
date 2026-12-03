@@ -89,9 +89,16 @@ export function normalizeStatus(status: string | null | undefined): NormalizedSt
 
 /** Convert a Lipila major-unit amount to minor units, or null if unparseable. */
 export function lipilaAmountToMinor(amount: unknown): number | null {
-  if (typeof amount === "number" && Number.isFinite(amount)) return parseMoneyToMinor(amount.toFixed(2));
-  if (typeof amount === "string") return parseMoneyToMinor(amount);
-  return null;
+  let raw: string;
+  if (typeof amount === "number" && Number.isFinite(amount) && amount >= 0) raw = amount.toFixed(4);
+  else if (typeof amount === "string") raw = amount.trim();
+  else return null;
+  // Lipila returns decimals such as 3.0000. Accept extra decimals only when
+  // they are zeros; anything finer than a ngwee is treated as unparseable so
+  // the payment is flagged for review rather than silently rounded.
+  const m = /^(\d{1,10})(?:\.(\d{1,2})(\d*))?$/.exec(raw);
+  if (!m || (m[3] && /[1-9]/.test(m[3]))) return null;
+  return parseMoneyToMinor(m[2] ? `${m[1]}.${m[2]}` : m[1]);
 }
 
 function minorToLipilaAmount(minor: number): number {
@@ -177,6 +184,7 @@ export async function createMobileMoneyCollection(input: {
   currency: string;
   accountNumber: string;
   narration: string;
+  referenceData: string;
   email?: string;
   callbackUrl: string;
 }) {
@@ -188,6 +196,7 @@ export async function createMobileMoneyCollection(input: {
       narration: input.narration.slice(0, 100),
       accountNumber: input.accountNumber,
       currency: input.currency,
+      referenceData: input.referenceData.slice(0, 100),
       ...(input.email ? { email: input.email } : {}),
     },
   });
@@ -200,6 +209,7 @@ export async function createCardCollection(input: {
   narration: string;
   accountNumber: string;
   backUrl: string;
+  referenceData: string;
   callbackUrl: string;
   customer: {
     firstName: string;
@@ -223,6 +233,7 @@ export async function createCardCollection(input: {
         accountNumber: input.accountNumber,
         currency: input.currency,
         backUrl: input.backUrl,
+        referenceData: input.referenceData.slice(0, 100),
       },
     },
   });

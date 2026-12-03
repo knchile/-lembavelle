@@ -2,30 +2,33 @@
 
 lembavelle. collects payments through [Lipila](https://lipila.io) using mobile money (MTN, Airtel, Zamtel) and Visa/Mastercard. The code is in `src/server/payments/lipila.ts` (API client) and `src/server/payments/service.ts` (order and payment logic).
 
-## ⚠️ Verify before going live
+## Source and verification status
 
-Lipila's official documentation (`docs.lipila.dev`) **could not be reached from the environment where this integration was built**. The endpoints, headers, payloads and webhook format below were taken from two independent, published client libraries, and they agree with each other:
+The integration follows the **official Lipila documentation** (docs.lipila.io, all 18 pages, compiled 3 December 2026 and provided by the project owner). It was first built from two community SDKs (`lipila_flutter`, `payrail`) and then checked line by line against the official docs. The two agree.
 
-- `lipila_flutter`, a Dart/Flutter SDK on pub.dev: <https://pub.dev/packages/lipila_flutter>
-- `payrail`, a Rust payments crate with a Lipila adapter: <https://docs.rs/payrail>
-
-Nothing was invented. Before launch, someone with access to your Lipila dashboard must:
-1. Check every item in the table below against the official docs.
-2. Run the sandbox tests at the end of this page.
-
-Any differences are isolated to `lipila.ts`.
-
-| Item | Implemented as | Verify |
+| Item | Implemented as (official docs) | Status |
 | --- | --- | --- |
-| Base URLs | sandbox `https://api.lipila.dev`, production `https://blz.lipila.io` | ☑ production confirmed (Dec 2026) |
-| Authentication | header `x-api-key: <LIPILA_API_KEY>` | ☑ confirmed: a live `lsk_…` key is accepted on production; missing/invalid keys get 401 |
-| Callback URL | header `callbackUrl: <APP_URL>/api/webhooks/lipila` on each collection request | ☐ |
-| Mobile money | `POST /api/v1/collections/mobile-money`, body `{ referenceId, amount, narration, accountNumber: "260XXXXXXXXX", currency: "ZMW", email? }` | ☐ |
-| Card | `POST /api/v1/collections/card`, body `{ customerInfo: {firstName, lastName, phoneNumber, email, city, country, address, zip}, collectionRequest: {referenceId, amount, narration, accountNumber, currency, backUrl} }`. Response contains `cardRedirectionUrl` | ☐ |
-| Status check | `GET /api/v1/collections/check-status?referenceId=…` | ☑ authenticated request returns 404 for an unknown reference (route exists) |
-| Status values | `Pending`, `Successful`, `Failed`. Anything else is treated as *unknown* and keeps polling | ☐ |
-| Amounts | Major units (e.g. `150.00` = K150). Stored internally as integer ngwee | ☐ |
-| Webhook signature | headers `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256(secret, "id.timestamp.rawBody")>`. Secret is base64, optionally prefixed `whsec_`. 5-minute replay window | ☐ |
+| Base URLs | sandbox `https://api.lipila.dev`, production `https://blz.lipila.io`. Dashboards at `dashboard.lipila.dev` / `dashboard.lipila.io` | ☑ docs + live check (production key accepted on `blz.lipila.io`) |
+| Authentication | header `x-api-key: <Lsk… key>`. A key from the wrong environment → 401 | ☑ docs + live check |
+| Callback URL | header `callbackUrl` on each collection request | ☑ docs |
+| Mobile money | `POST /api/v1/collections/mobile-money` with `{ referenceId, amount, narration, accountNumber: "260XXXXXXXXX", currency, email?, referenceData? }` → `status: "Pending"` | ☑ docs |
+| Card | `POST /api/v1/collections/card` with nested `customerInfo {firstName, lastName, phoneNumber, email, city, country: "ZM", address, zip}` and `collectionRequest {referenceId, amount, narration, accountNumber, currency, backUrl, referenceData}`. The response has `cardRedirectionUrl` | ☑ docs |
+| Status check | `GET /api/v1/collections/check-status?referenceId=…`. 404 = reference not found | ☑ docs + live check |
+| Status values | `Pending`, `Successful`, `Failed` | ☑ docs |
+| Amounts | Decimals in major units. Responses may use 4 decimals (`3.0000`), which are parsed exactly | ☑ docs |
+| Webhook body | Flat callback body `{referenceId, status, amount, currency, paymentType, externalId, …}` **or** the Standard Webhooks envelope `{type, data:{…}}`. Both are parsed | ☑ docs |
+| Webhook signature | `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256(base64-decoded secret, "id.timestamp.rawBody")>`. Space-separated signatures during key rotation. 300-second tolerance | ☑ docs (matches the unit tests) |
+| Errors | 400, 401, 403 (inactive key), 404, 429 (rate limit), 500. A POST that times out or gets 429/5xx is treated as **ambiguous** and reconciled, never assumed failed | ☑ docs |
+
+**Still to prove with real transactions:** one successful and one failed collection end to end, including receiving a signed webhook at the production URL. See *Sandbox tests* below.
+
+The official docs do **not** list sandbox test numbers. The community SDKs mention these; confirm them in your sandbox dashboard before relying on them:
+
+| Number | Expected |
+| --- | --- |
+| `0977000001` | Successful |
+| `0977000002` | Failed |
+| `0977000003` | Stays pending |
 
 ## Payment flow
 
@@ -80,14 +83,6 @@ All requests and responses are written to `payment_events` and are visible under
 
 ## Sandbox tests
 
-The client libraries above document these sandbox mobile money numbers. Confirm them in the Lipila docs.
-
-| Number | Expected |
-| --- | --- |
-| `0977000001` | Successful |
-| `0977000002` | Failed |
-| `0977000003` | Stays pending |
-
 For each test, buy a book and confirm:
 - the order status
 - the library entry, which should appear only on success
@@ -96,5 +91,11 @@ For each test, buy a book and confirm:
 
 ## What Lipila is *not* used for
 
-- **Refunds.** The API offers no refunds. Refund manually through the Lipila dashboard or mobile money, then mark the order in your records.
-- **Author payouts.** Lipila has a disbursements API, but this platform does **not** assume or use automatic payouts. Withdrawals are approved and paid **manually** by an admin, who records the payout reference (Admin → Withdrawals). Automating payouts later is a separate, deliberate project. It needs reconciliation and fraud controls.
+- **Refunds.** The documented API has no refund endpoint. Refund manually through the Lipila dashboard or mobile money, then mark the order in your records.
+- **Author payouts.** Lipila has disbursement APIs (mobile money and bank), but they require an **activated merchant account and whitelisted server IPs**, which serverless hosts like Vercel don't have. This platform therefore does **not** use automatic payouts. Withdrawals are approved and paid **manually** by an admin, who records the payout reference (Admin → Withdrawals). Automating payouts later is a separate, deliberate project. It needs reconciliation and fraud controls.
+
+## Operational notes from the docs
+
+- **MTN prompts can be delayed.** The order page tells MTN customers to dial `*115#` if no prompt appears.
+- **Settlement fees** (wallet → bank) are tiered, from K5 for up to K150 to K200 above K1.5M. Collection fees are a percentage per transaction. Factor both into the 20% commission.
+- **Wallet balance** is available at `GET /api/v1/merchants/balance`. It is not used by the app.

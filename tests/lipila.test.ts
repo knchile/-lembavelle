@@ -78,3 +78,15 @@ describe("verifyWebhookSignature", () => {
     expect(verifyWebhookSignature(body, { id: "a", timestamp: String(now), signature: "v1,x" }, "", now)).toEqual({ ok: false, reason: "webhook_secret_not_configured" });
   });
 });
+
+describe("lipilaAmountToMinor (provider formats)", () => {
+  it("accepts trailing-zero decimals returned by Lipila", () => {
+    expect(lipilaAmountToMinor("3.0000")).toBe(300);
+    expect(lipilaAmountToMinor(3.0)).toBe(300);
+    expect(lipilaAmountToMinor("150.5000")).toBe(15050);
+  });
+  it("refuses sub-ngwee amounts instead of rounding them", () => {
+    expect(lipilaAmountToMinor("80.771")).toBeNull();
+    expect(lipilaAmountToMinor(-1)).toBeNull();
+  });
+});

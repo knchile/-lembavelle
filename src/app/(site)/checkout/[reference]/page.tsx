@@ -52,7 +52,7 @@ export default async function OrderStatusPage({
                 : failed
                   ? payment?.providerMessage || "The payment was declined or cancelled. You can try again below."
                   : payment?.method === "mobile_money"
-                    ? `A payment prompt was sent to ${payment.accountNumber ?? "your phone"}. Enter your mobile money PIN to approve ${formatMoney(order.totalMinor, order.currency)}.`
+                    ? `A payment prompt was sent to ${payment.accountNumber ?? "your phone"}. Enter your mobile money PIN to approve ${formatMoney(order.totalMinor, order.currency)}.${payment.operator && /mtn/i.test(payment.operator) ? " No prompt after a minute? Dial *115# to approve it." : ""}`
                     : "Waiting for your payment to be confirmed."}
             </p>
           </div>
