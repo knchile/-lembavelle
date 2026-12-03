@@ -18,6 +18,25 @@ async function putWithProgress(url: string, file: File, headers: Record<string, 
   });
 }
 
+type BlobTarget = { provider: "vercel-blob"; pathname: string; contentType: string; handleUploadUrl: string; ticket: string; multipart: boolean };
+
+/**
+ * Direct browser upload to the private Vercel Blob store. The SDK asks our
+ * /api/uploads/blob route (with the server-signed ticket) for a presigned URL
+ * scoped to this exact file, then uploads straight to Blob storage.
+ */
+async function uploadToBlob(target: BlobTarget, file: File, onProgress: (p: number) => void) {
+  const { uploadPresigned } = await import("@vercel/blob/client");
+  await uploadPresigned(target.pathname, file, {
+    access: "private",
+    contentType: target.contentType,
+    handleUploadUrl: target.handleUploadUrl,
+    clientPayload: target.ticket,
+    multipart: target.multipart,
+    onUploadProgress: (e) => onProgress(Math.round(e.percentage)),
+  });
+}
+
 /** Uploads an image directly to Cloudinary (or local storage in dev) and stores its URL in a hidden input. */
 export function ImageUpload({
   name,
@@ -58,6 +77,9 @@ export function ImageUpload({
         const json = await up.json();
         if (!up.ok) throw new Error(json.error?.message ?? "Upload failed.");
         setUrl(json.secure_url);
+      } else if (target.provider === "vercel-blob") {
+        await uploadToBlob(target, file, () => {});
+        setUrl(target.publicUrl);
       } else {
         await putWithProgress(target.url, file, { "Content-Type": file.type }, () => {});
         setUrl(target.publicUrl);
@@ -137,7 +159,8 @@ export function BookFileUpload({
       });
       const target = await res.json();
       if (!res.ok) throw new Error(target.error ?? "Upload failed.");
-      await putWithProgress(target.url, f, target.headers ?? { "Content-Type": contentType }, setProgress);
+      if (target.provider === "vercel-blob") await uploadToBlob(target, f, setProgress);
+      else await putWithProgress(target.url, f, target.headers ?? { "Content-Type": contentType }, setProgress);
       const done = await fetch("/api/uploads/book-file/complete", {
         method: "POST",
         headers: { "content-type": "application/json" },

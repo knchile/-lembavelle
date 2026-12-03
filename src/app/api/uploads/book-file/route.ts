@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     if (!(await rateLimit(`book-upload:${user.id}`, 30, 3600))) return NextResponse.json({ error: "Upload limit reached." }, { status: 429 });
 
     const key = newPrivateKey(bookId, kind, format);
-    const target = await createPrivateUpload(key, contentType, maxBytes);
+    const target = await createPrivateUpload(key, contentType, maxBytes, user.id);
     const completeToken = signPayload({ b: bookId, k: kind, f: format, key, n: filename, t: contentType, m: maxBytes, u: user.id }, 3600);
     return NextResponse.json({ ...target, completeToken });
   } catch (e) {

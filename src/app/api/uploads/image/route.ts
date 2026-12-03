@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     }
     if (size > UPLOAD_RULES.image.maxBytes) return NextResponse.json({ error: "Images must be 5 MB or smaller." }, { status: 400 });
     if (!(await rateLimit(`img-upload:${user.id}`, 40, 3600))) return NextResponse.json({ error: "Upload limit reached." }, { status: 429 });
-    return NextResponse.json(createImageUpload(`${purpose}s`, contentType));
+    return NextResponse.json(createImageUpload(`${purpose}s`, contentType, user.id));
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

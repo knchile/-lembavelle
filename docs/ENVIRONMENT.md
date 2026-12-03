@@ -25,7 +25,18 @@ All configuration comes from environment variables. Copy `.env.example` to `.env
 
 `LIPILA_SECRET_KEY` (mentioned in the original brief) is **not used**. Lipila's API authenticates with the API key alone, and webhook signatures use the webhook secret. See [LIPILA.md](LIPILA.md).
 
+## Private storage: Vercel Blob (recommended on Vercel)
+
+Create a **private** Blob store in the Vercel project (Storage → Create → Blob, access *Private*) and connect it to Production and Preview. The connection adds `BLOB_STORE_ID`, and on Vercel the SDK authenticates with the project's rotating OIDC token, so no key needs to be copied anywhere. `BLOB_READ_WRITE_TOKEN` is the static alternative, for example for local testing against the store.
+
+When a Blob store is connected (and no `S3_*` bucket is set), it holds:
+
+- **Book files** under `books/`. Browsers upload with a presigned URL scoped to one pathname, content type and size (`/api/uploads/blob`). Files are checked server-side before they are attached, and are only ever read through `/api/files` with short-lived, user-bound links issued after the purchase or ownership check.
+- **Images** under `covers/`, `author_photos/`, `articles/` and `banners/` (when Cloudinary is not set). They are served by `/media/...`, which only serves those folders and caches responses for a year.
+
 ## Private book storage (S3-compatible: Cloudflare R2, AWS S3, Backblaze B2, MinIO)
+
+Takes precedence over Blob when set.
 
 | Variable | Notes |
 | --- | --- |
@@ -36,9 +47,9 @@ All configuration comes from environment variables. Copy `.env.example` to `.env
 | `S3_FORCE_PATH_STYLE` | `true` for MinIO and some providers. |
 | `ALLOW_LOCAL_STORAGE` | `true` stores files under `.data/` in production. Only use this on a server with a **persistent, backed-up disk**, such as a VPS. **Never on Vercel**, because its filesystem is ephemeral. |
 
-## Public images (Cloudinary)
+## Public images (Cloudinary, optional)
 
-`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Browsers upload directly using a server-generated signature, and the secret never leaves the server. Only image URLs from your own Cloudinary account are accepted.
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Browsers upload directly using a server-generated signature, and the secret never leaves the server. Only image URLs from your own Cloudinary account (or this site's `/media` images) are accepted. Without Cloudinary, images go to the Blob store.
 
 ## Email (SMTP)
 

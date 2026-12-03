@@ -9,17 +9,19 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { get as blobGet, head as blobHead } from "@vercel/blob";
 import { env } from "@/lib/env";
 import { randomToken, signPayload } from "@/lib/crypto";
 
 /**
  * Storage abstraction.
  *
- * - Private book files (EPUB/PDF/samples) live in a PRIVATE S3-compatible
- *   bucket (Cloudflare R2 recommended: free egress, 10 GB free). They are only
- *   ever exposed through short-lived signed URLs issued after server-side
- *   authorization.
- * - Public images (covers, author photos, article images) go to Cloudinary.
+ * - Private book files (EPUB/PDF/samples) live in private storage: a private
+ *   Vercel Blob store, or a private S3-compatible bucket. They are only ever
+ *   exposed through short-lived links issued after server-side authorization.
+ * - Public images (covers, author photos, article images) go to Cloudinary,
+ *   or, without Cloudinary, to the same private Blob store under image-only
+ *   prefixes, served by /media with long-lived public caching.
  * - In local development, when neither is configured, a filesystem driver
  *   under `.data/` is used. The filesystem driver is NOT suitable for
  *   serverless production (Vercel has an ephemeral filesystem).
@@ -60,8 +62,21 @@ function s3Client() {
   return s3;
 }
 
-export function privateStorageDriver(): "s3" | "local" | "none" {
+/**
+ * A Vercel Blob store connected to the project. On Vercel the connection
+ * provides BLOB_STORE_ID and the SDK authenticates with the rotating OIDC
+ * token; BLOB_READ_WRITE_TOKEN is the static alternative (e.g. local dev).
+ */
+export function isBlobConfigured() {
+  return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+/** Folders that may be served publicly from the Blob store. Book files live under books/. */
+export const PUBLIC_IMAGE_FOLDERS = ["covers", "author_photos", "articles", "banners"] as const;
+
+export function privateStorageDriver(): "s3" | "blob" | "local" | "none" {
   if (isS3Configured()) return "s3";
+  if (isBlobConfigured()) return "blob";
   if (!env.isProd || process.env.ALLOW_LOCAL_STORAGE === "true") return "local";
   return "none";
 }
@@ -76,9 +91,27 @@ function localPrivatePath(key: string) {
   return p;
 }
 
+/**
+ * Browser upload target for the Blob driver. The browser calls the SDK's
+ * `uploadPresigned`, which posts `ticket` to /api/uploads/blob; that route
+ * verifies it and issues a presigned PUT scoped to exactly this pathname,
+ * content type and size.
+ */
+function blobUploadTarget(key: string, contentType: string, maxBytes: number, scope: "private" | "public", userId: string) {
+  return {
+    provider: "vercel-blob" as const,
+    pathname: key,
+    contentType,
+    handleUploadUrl: "/api/uploads/blob",
+    ticket: signPayload({ k: key, t: contentType, m: maxBytes, scope, u: userId }, 900),
+    multipart: maxBytes > 20 * 1024 * 1024,
+  };
+}
+
 /** Issue an upload target for a private object. */
-export async function createPrivateUpload(key: string, contentType: string, maxBytes: number) {
+export async function createPrivateUpload(key: string, contentType: string, maxBytes: number, userId: string) {
   const driver = privateStorageDriver();
+  if (driver === "blob") return blobUploadTarget(key, contentType, maxBytes, "private", userId);
   if (driver === "s3") {
     const url = await getSignedUrl(
       s3Client(),
@@ -112,6 +145,10 @@ export async function inspectPrivateObject(key: string): Promise<{ size: number;
       const bytes = await res.Body?.transformToByteArray();
       return { size: Number(headRes.ContentLength ?? 0), head: Buffer.from(bytes ?? []) };
     }
+    if (driver === "blob") {
+      const meta = await blobHead(key);
+      return { size: meta.size, head: await readBlobPrefix(key, 128) };
+    }
     if (driver === "local") {
       const p = localPrivatePath(key);
       const s = await stat(p);
@@ -125,6 +162,30 @@ export async function inspectPrivateObject(key: string): Promise<{ size: number;
     return null;
   }
   return null;
+}
+
+/** First `n` bytes of a private blob (to check file signatures without downloading it all). */
+async function readBlobPrefix(key: string, n: number) {
+  const res = await blobGet(key, { access: "private", useCache: false, headers: { range: `bytes=0-${n - 1}` } });
+  if (!res || res.statusCode !== 200) return Buffer.alloc(0);
+  const reader = res.stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (total < n) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    chunks.push(value);
+    total += value.length;
+  }
+  await reader.cancel().catch(() => {});
+  return Buffer.concat(chunks).subarray(0, n);
+}
+
+/** Stream a private blob (only after authorization). Null if it does not exist. */
+export async function readBlobStream(key: string) {
+  const res = await blobGet(key, { access: "private" });
+  if (!res || res.statusCode !== 200) return null;
+  return { stream: res.stream, size: res.blob.size, contentType: res.blob.contentType, etag: res.blob.etag };
 }
 
 /** Validate file signatures ("magic bytes") — never trust the client MIME type. */
@@ -141,7 +202,8 @@ export function looksLike(kind: "epub" | "pdf", head: Buffer) {
 
 /**
  * Short-lived URL to read/download a private object. Only call this AFTER
- * authorizing the user. Local tokens are bound to the user id.
+ * authorizing the user. For the Blob and local drivers the URL points at
+ * /api/files, which streams the object; its tokens are bound to the user id.
  */
 export async function signedPrivateUrl(
   key: string,
@@ -182,15 +244,20 @@ export function isCloudinaryConfigured() {
   );
 }
 
-export function imageStorageDriver(): "cloudinary" | "local" | "none" {
+export function imageStorageDriver(): "cloudinary" | "blob" | "local" | "none" {
   if (isCloudinaryConfigured()) return "cloudinary";
+  if (isBlobConfigured()) return "blob";
   if (!env.isProd || process.env.ALLOW_LOCAL_STORAGE === "true") return "local";
   return "none";
 }
 
 /** Signed direct-upload parameters for Cloudinary (browser uploads directly). */
-export function createImageUpload(folder: string, contentType: string) {
+export function createImageUpload(folder: (typeof PUBLIC_IMAGE_FOLDERS)[number], contentType: string, userId: string) {
   const driver = imageStorageDriver();
+  if (driver === "blob") {
+    const key = `${folder}/${randomToken(12)}.${imageExt(contentType)}`;
+    return { ...blobUploadTarget(key, contentType, UPLOAD_RULES.image.maxBytes, "public", userId), publicUrl: `/media/${key}` };
+  }
   if (driver === "cloudinary") {
     const timestamp = Math.floor(Date.now() / 1000);
     const fullFolder = `lembavelle/${folder}`;
@@ -213,8 +280,7 @@ export function createImageUpload(folder: string, contentType: string) {
     };
   }
   if (driver === "local") {
-    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
-    const key = `${folder}/${randomToken(12)}.${ext}`;
+    const key = `${folder}/${randomToken(12)}.${imageExt(contentType)}`;
     const token = signPayload({ k: key, t: contentType, m: UPLOAD_RULES.image.maxBytes, scope: "public" }, 900);
     return {
       provider: "local" as const,
@@ -223,6 +289,16 @@ export function createImageUpload(folder: string, contentType: string) {
     };
   }
   throw new Error("Image storage is not configured. Set the CLOUDINARY_* environment variables.");
+}
+
+function imageExt(contentType: string) {
+  return contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+}
+
+/** True for keys that /media may serve: an image in one of the public folders. */
+export function isPublicImageKey(key: string) {
+  const m = /^([a-z_]+)\/[\w-]+\.(jpg|png|webp)$/.exec(key);
+  return Boolean(m) && (PUBLIC_IMAGE_FOLDERS as readonly string[]).includes(m![1]);
 }
 
 function localPublicPath(key: string) {
@@ -242,12 +318,12 @@ export async function readLocalPublic(key: string) {
 }
 
 /**
- * Only accept image URLs we issued: our Cloudinary account or local media.
+ * Only accept image URLs we issued: our Cloudinary account or /media images.
  * Prevents authors from hot-linking arbitrary third-party images.
  */
 export function isAllowedImageUrl(url: string | null | undefined): boolean {
   if (!url) return true;
-  if (/^\/media\/[\w\-/]+\.(jpg|png|webp)$/.test(url)) return true;
+  if (url.startsWith("/media/") && isPublicImageKey(url.slice("/media/".length))) return true;
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   return Boolean(cloud) && url.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`);
 }

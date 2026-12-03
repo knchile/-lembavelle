@@ -43,7 +43,11 @@ DATABASE_URL="postgres://…" npm run db:seed
 DATABASE_URL="postgres://…" npm run admin:create -- --email you@lembavelle.com --name "Your Name" --role super_admin
 ```
 
-### 2. Private storage (Cloudflare R2)
+### 2. Private storage
+
+**On Vercel (simplest):** in the project, open Storage → Create → Blob, set access to **Private**, and connect it to Production and Preview. Redeploy. That covers book files and images; R2 and Cloudinary are then optional. See [ENVIRONMENT.md](ENVIRONMENT.md#private-storage-vercel-blob-recommended-on-vercel).
+
+**Elsewhere (Cloudflare R2 or any S3-compatible bucket):**
 
 1. Create a bucket such as `lembavelle-books`. **Do not** enable public access or a public domain.
 2. Create an API token with *Object Read & Write* for that bucket only. Set `S3_ENDPOINT`, `S3_REGION=auto`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
