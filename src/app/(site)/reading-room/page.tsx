@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   description: "Author interviews, book reviews, literary news, writing advice, publishing guides and African literature features from lembavelle.",
   alternates: { canonical: "/reading-room" },
 };
-export const revalidate = 120;
 
 export default async function ReadingRoomPage({ searchParams }: { searchParams: Promise<{ category?: string; page?: string }> }) {
   const sp = await searchParams;

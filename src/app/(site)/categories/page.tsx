@@ -7,7 +7,6 @@ export const metadata: Metadata = {
   description: "Explore books by category: fiction, romance, African literature, poetry, business, history, children's books and more.",
   alternates: { canonical: "/categories" },
 };
-export const revalidate = 300;
 
 export default async function CategoriesPage() {
   const categories = await activeCategories();

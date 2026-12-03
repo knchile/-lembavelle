@@ -4,7 +4,6 @@ import { getSettings } from "@/server/settings";
 import { formatMoney } from "@/lib/money";
 
 export const generateMetadata = () => cmsMetadata("become-an-author");
-export const revalidate = 300;
 
 export default async function BecomeAuthorPage() {
   const s = await getSettings();

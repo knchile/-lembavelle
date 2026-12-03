@@ -7,6 +7,10 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import { env } from "@/lib/env";
 
+// Every page reads live catalogue, CMS and session data from Postgres, so render
+// on request. This also lets `next build` run without a database connection.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(env.appUrl),
   title: {

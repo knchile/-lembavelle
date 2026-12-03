@@ -19,7 +19,6 @@ import {
 } from "@/server/catalog";
 import { truncate } from "@/lib/utils";
 
-export const revalidate = 120;
 
 export default async function HomePage() {
   const [featured, recent, best, categories, authors, banners, articles] = await Promise.all([
