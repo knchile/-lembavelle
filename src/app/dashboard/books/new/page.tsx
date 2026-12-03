@@ -29,6 +29,7 @@ export default async function NewBookPage() {
           isbn: null,
           publicationDate: null,
           edition: null,
+          publisherName: null,
           pageCount: null,
           keywords: [],
           priceMinor: 0,

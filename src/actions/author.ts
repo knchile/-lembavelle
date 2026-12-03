@@ -28,6 +28,7 @@ const CONTENT_FIELDS = [
   "isbn",
   "publicationDate",
   "edition",
+  "publisherName",
   "pageCount",
   "keywords",
 ] as const;
@@ -57,6 +58,7 @@ const bookSchema = z.object({
     .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Invalid date.")
     .transform((v) => v || null),
   edition: optionalText(40),
+  publisherName: optionalText(160),
   pageCount: z
     .string()
     .optional()
@@ -151,6 +153,7 @@ export async function saveBookAction(_: ActionState, fd: FormData): Promise<Acti
     isbn: d.isbn,
     publicationDate: d.publicationDate,
     edition: d.edition,
+    publisherName: d.publisherName,
     pageCount: d.pageCount,
     keywords: d.keywords,
   };

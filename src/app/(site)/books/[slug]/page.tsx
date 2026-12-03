@@ -222,7 +222,7 @@ export default async function BookPage({ params }: Props) {
                 ["Edition", book.edition],
                 ["Pages", book.pageCount ? String(book.pageCount) : null],
                 ["ISBN", book.isbn],
-                ["Publisher", "lembavelle."],
+                ["Publisher", book.publisherName ?? "lembavelle."],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (

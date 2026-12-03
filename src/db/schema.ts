@@ -237,6 +237,8 @@ export const books = pgTable(
     isbn: varchar("isbn", { length: 20 }),
     publicationDate: date("publication_date"),
     edition: varchar("edition", { length: 40 }),
+    // Imprint shown on the book page; null means published by lembavelle.
+    publisherName: varchar("publisher_name", { length: 160 }),
     pageCount: integer("page_count"),
     keywords: jsonb("keywords").$type<string[]>().notNull().default([]),
     currency: varchar("currency", { length: 3 }).notNull().default("ZMW"),

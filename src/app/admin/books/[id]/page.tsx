@@ -38,6 +38,7 @@ const FIELD_LABELS: Record<string, string> = {
   isbn: "ISBN",
   publicationDate: "Publication date",
   edition: "Edition",
+  publisherName: "Publisher",
   pageCount: "Pages",
   keywords: "Keywords",
 };
@@ -260,6 +261,7 @@ export default async function AdminBookPage({ params }: { params: Promise<{ id: 
                 <Field label="Subtitle" htmlFor="subtitle"><Input id="subtitle" name="subtitle" defaultValue={book.subtitle ?? ""} /></Field>
                 <Field label="Author name" htmlFor="authorName"><Input id="authorName" name="authorName" defaultValue={book.authorName} required /></Field>
                 <Field label="Genre" htmlFor="genre"><Input id="genre" name="genre" defaultValue={book.genre ?? ""} /></Field>
+                <Field label="Publisher" htmlFor="publisherName" hint="Blank shows lembavelle."><Input id="publisherName" name="publisherName" maxLength={160} defaultValue={book.publisherName ?? ""} /></Field>
                 <Field label="Category" htmlFor="categoryId">
                   <Select id="categoryId" name="categoryId" defaultValue={book.categoryId ?? ""}>
                     <option value="">— None —</option>

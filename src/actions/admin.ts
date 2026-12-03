@@ -220,7 +220,7 @@ export async function approvePendingChangesAction(_: ActionState, fd: FormData):
     const changes = { ...book.pendingChanges };
     const fileKeys = Object.keys(changes).filter((k) => k.startsWith("file_"));
     for (const k of fileKeys) delete changes[k];
-    const allowed = new Set(["title", "subtitle", "description", "authorName", "coverUrl", "categoryId", "genre", "language", "isbn", "publicationDate", "edition", "pageCount", "keywords"]);
+    const allowed = new Set(["title", "subtitle", "description", "authorName", "coverUrl", "categoryId", "genre", "language", "isbn", "publicationDate", "edition", "publisherName", "pageCount", "keywords"]);
     const update = Object.fromEntries(Object.entries(changes).filter(([k]) => allowed.has(k)));
     await db.transaction(async (tx) => {
       // Promote staged files: replace the live file of the same kind.
@@ -279,6 +279,7 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         subtitle: z.string().trim().max(250),
         authorName: z.string().trim().min(2).max(160),
         genre: z.string().trim().max(80),
+        publisherName: z.string().trim().max(160).optional().default(""),
         description: z.string().trim().max(20000),
         categoryId: z.string().uuid().or(z.literal("")),
         price: z.string(),
@@ -298,6 +299,7 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         subtitle: d.subtitle || null,
         authorName: d.authorName,
         genre: d.genre || null,
+        publisherName: d.publisherName || null,
         description: d.description,
         categoryId: d.categoryId || null,
         priceMinor: price,

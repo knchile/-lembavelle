@@ -1,0 +1,1 @@
+ALTER TABLE "books" ADD COLUMN "publisher_name" varchar(160);

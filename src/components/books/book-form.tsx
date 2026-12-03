@@ -20,6 +20,7 @@ export type BookFormValues = {
   isbn: string | null;
   publicationDate: string | null;
   edition: string | null;
+  publisherName: string | null;
   pageCount: number | null;
   keywords: string[];
   priceMinor: number;
@@ -128,6 +129,14 @@ export function BookForm({
                   <Input id="pageCount" name="pageCount" type="number" min={1} defaultValue={v("pageCount", book.pageCount)} />
                 </Field>
               </div>
+              <Field
+                label="Publisher (optional)"
+                htmlFor="publisherName"
+                hint="The imprint that first published the book, if any. Leave blank if you are publishing with lembavelle."
+                error={err("publisherName")}
+              >
+                <Input id="publisherName" name="publisherName" maxLength={160} defaultValue={v("publisherName", book.publisherName)} />
+              </Field>
             </section>
 
             <section className="space-y-5 border-t hairline pt-8">

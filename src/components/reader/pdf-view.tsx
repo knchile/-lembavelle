@@ -47,8 +47,11 @@ export default function PdfView({ data, initialLocation, theme, fontScale, onRea
 
   return (
     <div ref={wrap} className="h-full w-full overflow-auto" style={{ filter: theme === "dark" ? "invert(0.88) hue-rotate(180deg)" : theme === "sepia" ? "sepia(0.25)" : undefined }}>
+      {/* suspense={false}: react-pdf v11 suspends by default, which discards this
+          component's memoised `file` on every retry and restarts the load forever. */}
       <Document
         file={file}
+        suspense={false}
         onLoadSuccess={(pdf) => {
           setPages(pdf.numPages);
           setPage((p) => Math.min(p, pdf.numPages));
