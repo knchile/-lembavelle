@@ -65,8 +65,8 @@ export async function bookPerformance(authorId: string) {
       salesCount: schema.books.salesCount,
       ratingAverage: schema.books.ratingAverage,
       ratingCount: schema.books.ratingCount,
-      earnedMinor: sql<string>`coalesce((SELECT sum(author_earning_minor) FROM author_earnings WHERE book_id = ${schema.books.id}),0)`,
-      readers: sql<number>`(SELECT count(*)::int FROM reader_libraries WHERE book_id = ${schema.books.id})`,
+      earnedMinor: sql<string>`coalesce((SELECT sum(author_earning_minor) FROM author_earnings WHERE author_earnings.book_id = books.id),0)`,
+      readers: sql<number>`(SELECT count(*)::int FROM reader_libraries WHERE reader_libraries.book_id = books.id)`,
     })
     .from(schema.books)
     .where(and(eq(schema.books.authorId, authorId)))

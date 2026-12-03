@@ -142,7 +142,7 @@ export default async function BookPage({ params }: Props) {
 
         <div className="lg:col-span-8">
           {(book.genre || category) && <p className="eyebrow">{book.genre || category?.name}</p>}
-          <h1 className="mt-3 text-5xl leading-[1.05] text-forest md:text-6xl">{book.title}</h1>
+          <h1 className="mt-3 break-words text-5xl leading-[1.05] text-forest [overflow-wrap:anywhere] md:text-6xl">{book.title}</h1>
           {book.subtitle && <p className="mt-3 font-display text-2xl italic text-ink-soft">{book.subtitle}</p>}
           <p className="mt-4 text-lg">
             by{" "}

@@ -321,6 +321,22 @@ export async function verifyPayment(paymentId: string, source: "webhook" | "poll
     const currencyOk = !tx.currency || tx.currency.toUpperCase() === payment.currency;
     const refOk = tx.referenceId === payment.providerReference;
     if (paidMinor !== payment.amountMinor || !currencyOk || !refOk) {
+      const MISMATCH = "Amount/currency mismatch — manual review required.";
+      if (payment.providerMessage !== MISMATCH) {
+        const admins = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(and(inArray(schema.users.role, ["admin", "super_admin"]), eq(schema.users.status, "active")));
+        await notify(
+          admins.map((a) => ({
+            userId: a.id,
+            type: "admin.payment_mismatch",
+            title: "Payment needs manual review",
+            body: `Lipila reported ${payment.providerReference} as successful, but the amount, currency or reference does not match. The order was NOT fulfilled.`,
+            href: `/admin/payments?q=${payment.providerReference}`,
+          })),
+        );
+      }
       await audit({
         action: "payment.mismatch",
         entityType: "payment",
@@ -329,7 +345,7 @@ export async function verifyPayment(paymentId: string, source: "webhook" | "poll
       });
       await db
         .update(schema.payments)
-        .set({ status: "unknown", providerMessage: "Amount/currency mismatch — manual review required." })
+        .set({ status: "unknown", providerMessage: MISMATCH })
         .where(eq(schema.payments.id, payment.id));
       return { status: "mismatch" as const };
     }

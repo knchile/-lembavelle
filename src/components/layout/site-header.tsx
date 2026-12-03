@@ -55,7 +55,7 @@ export async function SiteHeader() {
               name="q"
               type="search"
               placeholder="Search books, authors…"
-              className="h-10 w-44 rounded-full border border-forest/15 bg-white/70 pl-9 pr-3 text-sm placeholder:text-sage-dark focus:w-60 focus:border-forest focus:outline-none lg:w-52"
+              className="h-10 w-44 rounded-full border border-forest/15 bg-white/70 pl-9 pr-3 text-sm placeholder:text-sage-dark focus:w-56 focus:border-forest focus:outline-none xl:w-36 2xl:w-52"
               style={{ transition: "width .3s ease" }}
             />
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sage-dark" />
@@ -98,7 +98,7 @@ export async function SiteHeader() {
               </div>
             </details>
           ) : (
-            <Link href="/sign-in" className="hidden h-10 items-center gap-2 px-3 text-sm font-medium text-forest hover:underline sm:inline-flex">
+            <Link href="/sign-in" className="hidden h-10 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium text-forest hover:underline sm:inline-flex">
               <User size={17} /> Sign In
             </Link>
           )}

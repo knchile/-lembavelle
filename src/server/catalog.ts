@@ -122,7 +122,7 @@ export async function activeCategories() {
       name: schema.bookCategories.name,
       slug: schema.bookCategories.slug,
       description: schema.bookCategories.description,
-      count: sql<number>`(SELECT count(*)::int FROM books WHERE books.category_id = ${schema.bookCategories.id} AND books.status = 'published')`,
+      count: sql<number>`(SELECT count(*)::int FROM books WHERE books.category_id = book_categories.id AND books.status = 'published')`,
     })
     .from(schema.bookCategories)
     .where(eq(schema.bookCategories.isActive, true))
@@ -195,7 +195,7 @@ const authorCols = {
   introduction: schema.authorProfiles.introduction,
   biography: schema.authorProfiles.biography,
   country: schema.authorProfiles.country,
-  bookCount: sql<number>`(SELECT count(*)::int FROM books WHERE books.author_id = ${schema.authorProfiles.userId} AND books.status = 'published')`,
+  bookCount: sql<number>`(SELECT count(*)::int FROM books WHERE books.author_id = author_profiles.user_id AND books.status = 'published')`,
 };
 
 export async function featuredAuthors(limit = 4): Promise<AuthorCard[]> {
@@ -216,7 +216,7 @@ export async function featuredAuthors(limit = 4): Promise<AuthorCard[]> {
 export async function publishedAuthors(q?: string): Promise<AuthorCard[]> {
   const conds: SQL[] = [
     eq(schema.users.status, "active"),
-    sql`EXISTS (SELECT 1 FROM books WHERE books.author_id = ${schema.authorProfiles.userId} AND books.status = 'published')`,
+    sql`EXISTS (SELECT 1 FROM books WHERE books.author_id = author_profiles.user_id AND books.status = 'published')`,
   ];
   if (q?.trim()) conds.push(ilike(schema.authorProfiles.displayName, `%${q.trim().slice(0, 80)}%`));
   return db

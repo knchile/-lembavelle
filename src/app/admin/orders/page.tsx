@@ -21,7 +21,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const o = schema.orders;
   const conds: SQL[] = [];
   if ((STATUSES as readonly string[]).includes(status)) conds.push(eq(o.status, status as (typeof STATUSES)[number]));
-  if (status === "physical") conds.push(sql`EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = ${o.id} AND oi.fulfillment_status IN ('pending','shipped'))`);
+  if (status === "physical") conds.push(sql`EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = orders.id AND oi.fulfillment_status IN ('pending','shipped'))`);
   if (q) conds.push(or(ilike(o.reference, `%${q}%`), ilike(o.customerEmail, `%${q}%`), ilike(o.customerName, `%${q}%`), ilike(o.customerPhone, `%${q}%`))!);
   const where = conds.length ? and(...conds) : undefined;
   const [rows, [{ n }]] = await Promise.all([

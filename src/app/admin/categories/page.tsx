@@ -12,7 +12,7 @@ export default async function AdminCategories() {
   await requireAdmin();
   const c = schema.bookCategories;
   const rows = await db
-    .select({ cat: c, books: sql<number>`(SELECT count(*)::int FROM books WHERE category_id = ${c.id})` })
+    .select({ cat: c, books: sql<number>`(SELECT count(*)::int FROM books WHERE books.category_id = book_categories.id)` })
     .from(c)
     .orderBy(asc(c.sortOrder), asc(c.name));
   return (
