@@ -38,4 +38,11 @@ if (isProduction && hasDatabase) {
 } else {
   console.log(`Skipping migrations (VERCEL_ENV=${process.env.VERCEL_ENV ?? "unset"}, database ${hasDatabase ? "set" : "not set"}).`);
 }
+// Report which storage the deployment will use (names only, never values).
+const storage = process.env.S3_BUCKET
+  ? "S3 bucket"
+  : process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN
+    ? `Vercel Blob (${process.env.BLOB_STORE_ID ? "BLOB_STORE_ID" : "BLOB_READ_WRITE_TOKEN"})`
+    : "none configured";
+console.log(`File storage: ${storage}. Images: ${process.env.CLOUDINARY_CLOUD_NAME ? "Cloudinary" : storage}.`);
 run("next build");
