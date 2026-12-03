@@ -17,12 +17,12 @@ Any differences are isolated to `lipila.ts`.
 
 | Item | Implemented as | Verify |
 | --- | --- | --- |
-| Base URLs | sandbox `https://api.lipila.dev`, production `https://blz.lipila.io` | ☐ |
-| Authentication | header `x-api-key: <LIPILA_API_KEY>` | ☐ |
+| Base URLs | sandbox `https://api.lipila.dev`, production `https://blz.lipila.io` | ☑ production confirmed (Dec 2026) |
+| Authentication | header `x-api-key: <LIPILA_API_KEY>` | ☑ confirmed: a live `lsk_…` key is accepted on production; missing/invalid keys get 401 |
 | Callback URL | header `callbackUrl: <APP_URL>/api/webhooks/lipila` on each collection request | ☐ |
 | Mobile money | `POST /api/v1/collections/mobile-money`, body `{ referenceId, amount, narration, accountNumber: "260XXXXXXXXX", currency: "ZMW", email? }` | ☐ |
 | Card | `POST /api/v1/collections/card`, body `{ customerInfo: {firstName, lastName, phoneNumber, email, city, country, address, zip}, collectionRequest: {referenceId, amount, narration, accountNumber, currency, backUrl} }`. Response contains `cardRedirectionUrl` | ☐ |
-| Status check | `GET /api/v1/collections/check-status?referenceId=…` | ☐ |
+| Status check | `GET /api/v1/collections/check-status?referenceId=…` | ☑ authenticated request returns 404 for an unknown reference (route exists) |
 | Status values | `Pending`, `Successful`, `Failed`. Anything else is treated as *unknown* and keeps polling | ☐ |
 | Amounts | Major units (e.g. `150.00` = K150). Stored internally as integer ngwee | ☐ |
 | Webhook signature | headers `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256(secret, "id.timestamp.rawBody")>`. Secret is base64, optionally prefixed `whsec_`. 5-minute replay window | ☐ |
@@ -67,6 +67,8 @@ All requests and responses are written to `payment_events` and are visible under
 | Failed | `failed` | `failed` (customer can retry) |
 | Network error / timeout on initiation | `unknown` | stays open. Reconciled by cron, never assumed failed or successful |
 | Successful but amount mismatch | stays unverified, admin alerted | not paid |
+
+> **Keys are environment-specific.** A production key (`lsk_…` from the live dashboard) is rejected by the sandbox with 401, and vice-versa. Set `LIPILA_ENVIRONMENT` to match the key.
 
 ## Setup
 
