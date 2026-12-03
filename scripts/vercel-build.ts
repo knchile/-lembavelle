@@ -7,8 +7,11 @@
  * skip this: they share the production database through the Neon integration
  * and must never change its schema.
  *
- * If BOOTSTRAP_ADMIN_EMAIL is set, that existing account is promoted to
- * super_admin (no account is created and no password is involved).
+ * If BOOTSTRAP_ADMIN_EMAIL is set, that account is promoted to super_admin.
+ * If it does not exist yet and BOOTSTRAP_ADMIN_PASSWORD is also set (as a
+ * Sensitive variable), it is created with that one-time password; only its
+ * hash is stored, and an existing account's password is never changed. Clear
+ * BOOTSTRAP_ADMIN_PASSWORD after the deploy and change the password on /account.
  */
 import { execFileSync, execSync } from "node:child_process";
 
@@ -22,9 +25,14 @@ if (isProduction && hasDatabase) {
   // Optional one-off: promote the owner's self-registered account to super_admin.
   const bootstrapEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
   if (bootstrapEmail) {
+    const bootstrapPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim();
+    const args = ["tsx", "scripts/create-admin.ts", "--role", "super_admin", "--email", bootstrapEmail];
+    if (!bootstrapPassword) args.push("--promote-only");
     // Arguments are passed without a shell, so the value is never interpreted.
-    execFileSync("npx", ["tsx", "scripts/create-admin.ts", "--promote-only", "--role", "super_admin", "--email", bootstrapEmail], {
+    // The password travels only through the child's environment, never argv or logs.
+    execFileSync("npx", args, {
       stdio: "inherit",
+      env: { ...process.env, ADMIN_PASSWORD: bootstrapPassword ?? "" },
     });
   }
 } else {
