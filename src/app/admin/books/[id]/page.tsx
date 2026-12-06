@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { isAdminRole } from "@/server/auth";
 import {
   adminEditBookAction,
+  adminSetBookCoverAction,
   approveBookAction,
   approvePendingChangesAction,
   rejectBookAction,
@@ -111,6 +112,15 @@ export default async function AdminBookPage({
       <div className="grid gap-10 xl:grid-cols-[220px_1fr]">
         <div className="mx-auto w-full max-w-[220px]">
           <BookCover title={book.title} author={book.authorName} coverUrl={book.coverUrl} sizes="220px" />
+          {admin && (
+            <ActionForm action={adminSetBookCoverAction} className="mt-4 space-y-3 border hairline bg-white p-4">
+              <input type="hidden" name="bookId" value={book.id} />
+              <p className="text-sm font-medium text-forest">{book.coverUrl ? "Replace cover" : "Upload the real cover"}</p>
+              {!book.coverUrl && <p className="text-xs text-ink-soft">The image above is a placeholder until a cover is saved.</p>}
+              <ImageUpload key={book.coverUrl ?? "none"} name="coverUrl" purpose="cover" label="Choose image" stacked />
+              <SubmitButton size="sm" pendingLabel="Saving…">Save cover</SubmitButton>
+            </ActionForm>
+          )}
           <dl className="mt-6 space-y-3 text-sm">
             <div><dt className="eyebrow text-[10px]">eBook price</dt><dd>{formatMoney(book.promoPriceMinor ?? book.priceMinor, book.currency)}{book.promoPriceMinor !== null && <span className="ml-2 text-xs text-ink-soft line-through">{formatMoney(book.priceMinor, book.currency)}</span>}</dd></div>
             {book.physicalAvailable && <div><dt className="eyebrow text-[10px]">Print</dt><dd>{formatMoney(book.physicalPriceMinor ?? 0, book.currency)} · {book.stockQuantity} in stock</dd></div>}
@@ -128,7 +138,7 @@ export default async function AdminBookPage({
         <div className="min-w-0 space-y-8">
           {created && (
             <Alert tone="success">
-              Book created for {author.fullName}. Upload the PDF and cover below, add the description under Edit book,
+              Book created for {author.fullName}. Upload the cover (under the placeholder on the left) and the PDF below, add the description under Edit book,
               then use Approve &amp; publish.
             </Alert>
           )}
@@ -311,12 +321,6 @@ export default async function AdminBookPage({
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={`Price (${book.currency})`} htmlFor="price"><Input id="price" name="price" inputMode="decimal" defaultValue={minorToDecimalString(book.priceMinor)} required /></Field>
                   <Field label="Promo price" htmlFor="promoPrice"><Input id="promoPrice" name="promoPrice" inputMode="decimal" defaultValue={book.promoPriceMinor !== null ? minorToDecimalString(book.promoPriceMinor) : ""} /></Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="eyebrow mb-1.5">Cover image</p>
-                  <div className="max-w-[200px]">
-                    <ImageUpload name="coverUrl" purpose="cover" defaultValue={book.coverUrl} label="Upload cover" />
-                  </div>
                 </div>
                 <Field label="Description (Markdown)" htmlFor="description" className="sm:col-span-2"><Textarea id="description" name="description" rows={8} defaultValue={book.description} /></Field>
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">

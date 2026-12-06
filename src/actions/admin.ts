@@ -293,7 +293,6 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         price: z.string(),
         promoPrice: z.string(),
         adminNotes: z.string().max(4000),
-        coverUrl: z.string().trim().max(500).optional().default(""),
         allowDownload: z.string().optional(),
       })
       .safeParse(Object.fromEntries(fd));
@@ -302,7 +301,6 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
     const price = parseMoneyToMinor(d.price);
     const promo = d.promoPrice ? parseMoneyToMinor(d.promoPrice) : null;
     if (price === null || (d.promoPrice && (promo === null || promo >= price))) return fail("Invalid price.", fd, { price: "Check prices." });
-    if (d.coverUrl && !isAllowedImageUrl(d.coverUrl)) return fail("Please upload the cover using the uploader.", fd, { coverUrl: "Invalid cover image." });
     await db
       .update(schema.books)
       .set({
@@ -316,7 +314,6 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         priceMinor: price,
         promoPriceMinor: promo,
         adminNotes: d.adminNotes || null,
-        coverUrl: d.coverUrl || null,
         allowDownload: d.allowDownload === "on",
         updatedAt: new Date(),
       })
@@ -324,6 +321,22 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
     await audit({ actorId: u.id, action: "book.edited_by_admin", entityType: "book", entityId: book.id });
     revalidateStore(book.slug);
     return { ok: true, message: "Book updated." };
+  });
+}
+
+/** Sets or replaces a book's cover image. Applies immediately, including on live books. */
+export async function adminSetBookCoverAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const book = await getBook(String(fd.get("bookId")));
+    if (!book) return fail("Book not found.");
+    const coverUrl = String(fd.get("coverUrl") ?? "").trim();
+    if (!coverUrl) return fail("Choose an image first.");
+    if (coverUrl.length > 500 || !isAllowedImageUrl(coverUrl)) return fail("Please upload the cover using the uploader.");
+    await db.update(schema.books).set({ coverUrl, updatedAt: new Date() }).where(eq(schema.books.id, book.id));
+    await audit({ actorId: u.id, action: "book.cover_set_by_admin", entityType: "book", entityId: book.id });
+    revalidateStore(book.slug);
+    revalidatePath(`/admin/books/${book.id}`);
+    return { ok: true, message: "Cover saved." };
   });
 }
 

@@ -44,12 +44,15 @@ export function ImageUpload({
   defaultValue,
   aspect = "cover",
   label = "Upload image",
+  stacked = false,
 }: {
   name: string;
   purpose: "cover" | "author_photo" | "article" | "banner";
   defaultValue?: string | null;
   aspect?: "cover" | "square" | "wide";
   label?: string;
+  /** Put the controls under the preview, for narrow columns. */
+  stacked?: boolean;
 }) {
   const [url, setUrl] = useState(defaultValue ?? "");
   const [busy, setBusy] = useState(false);
@@ -93,7 +96,7 @@ export function ImageUpload({
 
   const box = aspect === "cover" ? "aspect-[2/3] w-36" : aspect === "square" ? "aspect-square w-32 rounded-full" : "aspect-[16/9] w-64";
   return (
-    <div className="flex items-start gap-5">
+    <div className={cn("flex items-start", stacked ? "flex-col gap-3" : "gap-5")}>
       <input type="hidden" name={name} value={url} />
       <div className={cn("relative shrink-0 overflow-hidden border border-dashed border-forest/30 bg-cream/60", box)}>
         {url ? (
