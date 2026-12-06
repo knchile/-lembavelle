@@ -2,7 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { setUserRoleAction, setUserStatusAction, toggleFeaturedAuthorAction, verifyUserEmailAction } from "@/actions/admin";
+import {
+  adminCreateBookForAuthorAction,
+  setUserRoleAction,
+  setUserStatusAction,
+  toggleFeaturedAuthorAction,
+  verifyUserEmailAction,
+} from "@/actions/admin";
 import { authorOverview, authorSales } from "@/server/author-stats";
 import { getAuthorBalances } from "@/server/earnings";
 import { PageHeader } from "@/components/layout/dashboard-shell";
@@ -70,6 +76,28 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             <StatCard label="Total earned" value={formatMoney(balances.totalEarnedMinor)} hint={`${formatMoney(balances.pendingMinor)} on hold`} />
             <StatCard label="Available" value={formatMoney(balances.availableMinor)} hint={`${formatMoney(balances.withdrawnMinor)} paid · ${formatMoney(balances.inFlightMinor)} in progress`} />
           </div>
+          {user.status === "active" && (
+            <Card className="mt-6 p-6">
+              <h3 className="mb-1 text-xl text-forest">Add a book for this author</h3>
+              <p className="mb-4 text-sm text-ink-soft">
+                For authors who send you their manuscript. The book is theirs — it appears in their dashboard and they
+                earn from every sale. You&apos;ll upload the PDF and cover on the next screen, then approve it.
+              </p>
+              <ActionForm action={adminCreateBookForAuthorAction} className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
+                <input type="hidden" name="authorId" value={user.id} />
+                <Field label="Book title" htmlFor="nb-title" required>
+                  <Input id="nb-title" name="title" required maxLength={200} />
+                </Field>
+                <Field label="Author name on the cover" htmlFor="nb-author" required>
+                  <Input id="nb-author" name="authorName" required defaultValue={profile?.displayName ?? user.fullName} maxLength={160} />
+                </Field>
+                <Field label="Price (ZMW)" htmlFor="nb-price" required>
+                  <Input id="nb-price" name="price" inputMode="decimal" required placeholder="30" />
+                </Field>
+                <SubmitButton pendingLabel="Creating…">Create book</SubmitButton>
+              </ActionForm>
+            </Card>
+          )}
           {books.length > 0 && (
             <Table className="mt-6">
               <thead><tr><th>Book</th><th>Status</th><th>Sales</th></tr></thead>

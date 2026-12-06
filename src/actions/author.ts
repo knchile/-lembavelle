@@ -1,18 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { fail, type ActionState, zodErrors } from "@/lib/action";
 import { parseMoneyToMinor } from "@/lib/money";
-import { randomToken } from "@/lib/crypto";
-import { slugify } from "@/lib/utils";
 import { audit } from "@/server/audit";
 import { assertUser, AuthError, type SessionUser } from "@/server/auth";
 import { requestWithdrawal, WithdrawalError } from "@/server/earnings";
 import { notifyAndEmail } from "@/server/notifications";
-import { notifyFollowersOfRelease } from "@/server/books";
+import { notifyFollowersOfRelease, uniqueBookSlug } from "@/server/books";
 import { getSettings } from "@/server/settings";
 import { isAllowedImageUrl } from "@/server/storage";
 
@@ -94,18 +92,6 @@ async function loadOwnBook(user: SessionUser, bookId: string) {
   return book ?? null;
 }
 
-async function uniqueSlug(title: string, excludeId?: string) {
-  const base = slugify(title);
-  const rows = await db
-    .select({ slug: schema.books.slug })
-    .from(schema.books)
-    .where(and(sql`${schema.books.slug} LIKE ${`${base}%`}`, excludeId ? ne(schema.books.id, excludeId) : undefined));
-  const taken = new Set(rows.map((r) => r.slug));
-  if (!taken.has(base)) return base;
-  for (let i = 2; i < 50; i++) if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
-  return `${base}-${randomToken(4).toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-}
-
 export async function saveBookAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let user: SessionUser;
   try {
@@ -161,7 +147,7 @@ export async function saveBookAction(_: ActionState, fd: FormData): Promise<Acti
   if (!d.bookId) {
     const [book] = await db
       .insert(schema.books)
-      .values({ authorId: user.id, slug: await uniqueSlug(d.title), status: "draft", ...content, ...commerce })
+      .values({ authorId: user.id, slug: await uniqueBookSlug(d.title), status: "draft", ...content, ...commerce })
       .returning();
     await audit({ actorId: user.id, action: "book.created", entityType: "book", entityId: book.id });
     return { ok: true, message: "Draft saved.", redirectTo: `/dashboard/books/${book.id}?saved=1` };
@@ -214,7 +200,7 @@ export async function saveBookAction(_: ActionState, fd: FormData): Promise<Acti
     .set({
       ...content,
       ...commerce,
-      slug: book.status === "draft" && book.title !== d.title ? await uniqueSlug(d.title, book.id) : book.slug,
+      slug: book.status === "draft" && book.title !== d.title ? await uniqueBookSlug(d.title, book.id) : book.slug,
       status: nextStatus,
       updatedAt: new Date(),
     })

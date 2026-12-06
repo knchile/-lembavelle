@@ -17,7 +17,7 @@ import {
   STAFF_ROLES,
   type SessionUser,
 } from "@/server/auth";
-import { notifyFollowersOfRelease } from "@/server/books";
+import { notifyFollowersOfRelease, uniqueBookSlug } from "@/server/books";
 import { notifyAndEmail } from "@/server/notifications";
 import { verifyPayment } from "@/server/payments/service";
 import { setSetting, type Settings } from "@/server/settings";
@@ -72,6 +72,14 @@ export async function approveBookAction(_: ActionState, fd: FormData): Promise<A
     const book = await getBook(String(fd.get("bookId")));
     if (!book || !["submitted", "under_review"].includes(book.status)) return fail("This book is not awaiting review.");
     const publish = fd.get("publish") === "1";
+    if (publish) {
+      const [file] = await db
+        .select({ id: schema.bookFiles.id })
+        .from(schema.bookFiles)
+        .where(and(eq(schema.bookFiles.bookId, book.id), eq(schema.bookFiles.pending, false), inArray(schema.bookFiles.kind, ["pdf", "epub"])))
+        .limit(1);
+      if (!file) return fail("Upload a PDF or EPUB before publishing — buyers would have nothing to read.");
+    }
     await db
       .update(schema.books)
       .set({
@@ -285,6 +293,8 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         price: z.string(),
         promoPrice: z.string(),
         adminNotes: z.string().max(4000),
+        coverUrl: z.string().trim().max(500).optional().default(""),
+        allowDownload: z.string().optional(),
       })
       .safeParse(Object.fromEntries(fd));
     if (!parsed.success) return fail("Please correct the highlighted fields.", fd, zodErrors(parsed.error));
@@ -292,6 +302,7 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
     const price = parseMoneyToMinor(d.price);
     const promo = d.promoPrice ? parseMoneyToMinor(d.promoPrice) : null;
     if (price === null || (d.promoPrice && (promo === null || promo >= price))) return fail("Invalid price.", fd, { price: "Check prices." });
+    if (d.coverUrl && !isAllowedImageUrl(d.coverUrl)) return fail("Please upload the cover using the uploader.", fd, { coverUrl: "Invalid cover image." });
     await db
       .update(schema.books)
       .set({
@@ -305,12 +316,60 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         priceMinor: price,
         promoPriceMinor: promo,
         adminNotes: d.adminNotes || null,
+        coverUrl: d.coverUrl || null,
+        allowDownload: d.allowDownload === "on",
         updatedAt: new Date(),
       })
       .where(eq(schema.books.id, book.id));
     await audit({ actorId: u.id, action: "book.edited_by_admin", entityType: "book", entityId: book.id });
     revalidateStore(book.slug);
     return { ok: true, message: "Book updated." };
+  });
+}
+
+/**
+ * Creates a book on an author's behalf, for authors who send their manuscript
+ * to the team instead of uploading it themselves. The book belongs to the
+ * author (their earnings, their dashboard) and starts in the review queue, so
+ * an admin uploads the files and cover, then approves it as usual.
+ */
+export async function adminCreateBookForAuthorAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const parsed = z
+      .object({
+        authorId: z.string().uuid(),
+        title: z.string().trim().min(1, "A title is required.").max(200),
+        authorName: z.string().trim().min(2, "Enter the author name as it should appear.").max(160),
+        price: z.string().trim().min(1, "Set a price."),
+      })
+      .safeParse(Object.fromEntries(fd));
+    if (!parsed.success) return fail("Please correct the highlighted fields.", fd, zodErrors(parsed.error));
+    const d = parsed.data;
+    const priceMinor = parseMoneyToMinor(d.price);
+    if (priceMinor === null || priceMinor <= 0) return fail("Please correct the highlighted fields.", fd, { price: "Enter a valid price, e.g. 30." });
+
+    const [author] = await db.select().from(schema.users).where(eq(schema.users.id, d.authorId));
+    if (!author || author.role !== "author") return fail("Books can only be added to author accounts.");
+    if (author.status !== "active") return fail("This author account is suspended.");
+
+    const now = new Date();
+    const [book] = await db
+      .insert(schema.books)
+      .values({
+        authorId: author.id,
+        slug: await uniqueBookSlug(d.title),
+        status: "submitted",
+        submittedAt: now,
+        title: d.title,
+        authorName: d.authorName,
+        priceMinor,
+        allowDownload: true,
+        adminNotes: `Added by ${u.email} on the author's behalf.`,
+      })
+      .returning();
+    await audit({ actorId: u.id, action: "book.created_by_admin", entityType: "book", entityId: book.id, details: { authorId: author.id } });
+    revalidatePath(`/admin/users/${author.id}`);
+    return { ok: true, message: "Book created.", redirectTo: `/admin/books/${book.id}?created=1` };
   });
 }
 

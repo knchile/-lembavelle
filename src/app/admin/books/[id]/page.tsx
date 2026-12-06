@@ -20,6 +20,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BookCover } from "@/components/books/book-cover";
 import { ButtonLink } from "@/components/ui/button";
+import { BookFileUpload, ImageUpload } from "@/components/forms/uploads";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert, Badge, Card, StatusBadge } from "@/components/ui/misc";
 import { formatMoney, minorToDecimalString } from "@/lib/money";
@@ -49,10 +50,16 @@ function show(v: unknown) {
   return truncate(String(v), 400);
 }
 
-export default async function AdminBookPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminBookPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
   const user = await requireStaff();
   const admin = isAdminRole(user.role);
-  const { id } = await params;
+  const [{ id }, { created }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [row] = await db
     .select({ book: schema.books, author: schema.users, profile: schema.authorProfiles, category: schema.bookCategories })
@@ -71,6 +78,11 @@ export default async function AdminBookPage({ params }: { params: Promise<{ id: 
   const pending = book.pendingChanges;
   const pendingFields = pending ? Object.keys(pending).filter((k) => !k.startsWith("file_")) : [];
   const pendingFiles = files.filter((f) => f.pending);
+  const fileFor = (kind: "epub" | "pdf" | "sample") => {
+    const f = files.find((x) => x.kind === kind && x.pending) ?? files.find((x) => x.kind === kind);
+    return f ? { id: f.id, name: f.originalName, size: f.sizeBytes, pending: f.pending } : null;
+  };
+  const hasManuscript = files.some((f) => (f.kind === "pdf" || f.kind === "epub") && !f.pending);
 
   return (
     <>
@@ -114,6 +126,12 @@ export default async function AdminBookPage({ params }: { params: Promise<{ id: 
         </div>
 
         <div className="min-w-0 space-y-8">
+          {created && (
+            <Alert tone="success">
+              Book created for {author.fullName}. Upload the PDF and cover below, add the description under Edit book,
+              then use Approve &amp; publish.
+            </Alert>
+          )}
           {book.rejectionReason && (
             <Alert tone="warning">Last editorial note to author: {book.rejectionReason}</Alert>
           )}
@@ -138,12 +156,34 @@ export default async function AdminBookPage({ params }: { params: Promise<{ id: 
               <p className="text-sm text-ink-soft">No files uploaded.</p>
             )}
             <p className="mt-3 text-xs text-ink-soft">Links are short-lived and every staff access is recorded in the audit log.</p>
+            {admin && (
+              <div className="mt-6 grid gap-3 border-t hairline pt-6">
+                <p className="text-sm text-ink-soft">
+                  Upload or replace files on the author&apos;s behalf. Replacements for a live book wait under &ldquo;Pending edits&rdquo; until approved.
+                </p>
+                <div>
+                  <p className="eyebrow mb-1.5">PDF edition</p>
+                  <BookFileUpload bookId={book.id} kind="pdf" accept=".pdf,application/pdf" existing={fileFor("pdf")} />
+                </div>
+                <div>
+                  <p className="eyebrow mb-1.5">EPUB edition (optional)</p>
+                  <BookFileUpload bookId={book.id} kind="epub" accept=".epub,application/epub+zip" existing={fileFor("epub")} />
+                </div>
+                <div>
+                  <p className="eyebrow mb-1.5">Free sample (optional, max 20 MB)</p>
+                  <BookFileUpload bookId={book.id} kind="sample" accept=".epub,.pdf,application/epub+zip,application/pdf" existing={fileFor("sample")} />
+                </div>
+              </div>
+            )}
           </Card>
 
           {inReview && (
             <Card className="p-6">
               <h2 className="mb-1 text-2xl text-forest">Editorial decision</h2>
               <p className="mb-5 text-sm text-ink-soft">Check the manuscript, cover, metadata and pricing against the publishing guidelines.</p>
+              {!hasManuscript && (
+                <Alert tone="warning" className="mb-5">No PDF or EPUB has been uploaded yet — buyers would have nothing to read.</Alert>
+              )}
               {book.status === "submitted" && (
                 <form action={startReviewAction} className="mb-5">
                   <input type="hidden" name="bookId" value={book.id} />
@@ -272,7 +312,17 @@ export default async function AdminBookPage({ params }: { params: Promise<{ id: 
                   <Field label={`Price (${book.currency})`} htmlFor="price"><Input id="price" name="price" inputMode="decimal" defaultValue={minorToDecimalString(book.priceMinor)} required /></Field>
                   <Field label="Promo price" htmlFor="promoPrice"><Input id="promoPrice" name="promoPrice" inputMode="decimal" defaultValue={book.promoPriceMinor !== null ? minorToDecimalString(book.promoPriceMinor) : ""} /></Field>
                 </div>
+                <div className="sm:col-span-2">
+                  <p className="eyebrow mb-1.5">Cover image</p>
+                  <div className="max-w-[200px]">
+                    <ImageUpload name="coverUrl" purpose="cover" defaultValue={book.coverUrl} label="Upload cover" />
+                  </div>
+                </div>
                 <Field label="Description (Markdown)" htmlFor="description" className="sm:col-span-2"><Textarea id="description" name="description" rows={8} defaultValue={book.description} /></Field>
+                <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                  <input type="checkbox" name="allowDownload" defaultChecked={book.allowDownload} className="size-4 accent-forest" />
+                  Buyers can download the file (otherwise online reading only)
+                </label>
                 <Field label="Internal admin notes" htmlFor="adminNotes" className="sm:col-span-2"><Textarea id="adminNotes" name="adminNotes" rows={3} defaultValue={book.adminNotes ?? ""} /></Field>
                 <div className="sm:col-span-2"><SubmitButton>Save changes</SubmitButton></div>
               </ActionForm>
