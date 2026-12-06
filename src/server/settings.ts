@@ -36,7 +36,7 @@ export const SETTING_DEFAULTS: Settings = {
     linkedin: "",
     tiktok: "",
   },
-  contact_email: "hello@lembavelle.com",
+  contact_email: "knchile@gmail.com",
 };
 export type SettingKey = keyof Settings;
 
