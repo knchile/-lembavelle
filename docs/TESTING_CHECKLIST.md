@@ -73,6 +73,8 @@ npm run build
 - [ ] PDF reader: zoom, page navigation, outline.
 - [ ] Signed file links expire after about 2 minutes and fail for another user or another site (hotlinking).
 - [ ] Download counts down and stops at the limit. Books with downloads disabled show no download button.
+- [ ] The receipt email has a "Download" button per title. Opening the link does not use a download; pressing the button does. The link stops after 3 downloads and after 7 days.
+- [ ] An expired link offers "Email me a new link", which only emails the purchase address and can be used once per 10 minutes.
 - [ ] Guest purchases appear in the library after the buyer registers and verifies the same email.
 
 ### Reviews

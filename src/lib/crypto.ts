@@ -30,12 +30,16 @@ export function signPayload(data: Record<string, unknown>, ttlSeconds: number): 
   return `${body}.${hmacSign(body)}`;
 }
 
-export function verifyPayload<T extends Record<string, unknown>>(token: string): (T & { exp: number }) | null {
+export function verifyPayload<T extends Record<string, unknown>>(
+  token: string,
+  opts: { allowExpired?: boolean } = {},
+): (T & { exp: number }) | null {
   const [body, sig] = token.split(".");
   if (!body || !sig || !safeEqual(hmacSign(body), sig)) return null;
   try {
     const data = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T & { exp: number };
-    if (typeof data.exp !== "number" || data.exp < Math.floor(Date.now() / 1000)) return null;
+    if (typeof data.exp !== "number") return null;
+    if (!opts.allowExpired && data.exp < Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch {
     return null;

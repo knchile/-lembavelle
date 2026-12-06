@@ -54,4 +54,4 @@ Statuses:
 
 ## 6. Protecting your work
 
-Purchased books are kept in private storage and are only available to signed-in buyers through short-lived links, with download limits. **No online protection can fully prevent copying.** For example, someone can photograph a screen. Report suspected piracy to us through the contact page.
+Purchased books are kept in private storage. Buyers get them in two ways: a personal download link in their receipt email (valid for 7 days and up to 3 downloads, no account needed), and their library, which they reach by signing in with the email they bought with (online reading plus a separate download limit). If you turn downloads off, buyers can only read online and the email contains no download link. **No online protection can fully prevent copying.** For example, someone can photograph a screen. Report suspected piracy to us through the contact page.

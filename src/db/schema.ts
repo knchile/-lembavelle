@@ -489,6 +489,9 @@ export const readerLibraries = pgTable(
       .references(() => orders.id, { onDelete: "restrict" }),
     downloadCount: integer("download_count").notNull().default(0),
     lastDownloadAt: timestamp("last_download_at", { withTimezone: true }),
+    // Downloads made through the emailed link (no sign-in), capped separately.
+    linkDownloadCount: integer("link_download_count").notNull().default(0),
+    linkSentAt: timestamp("link_sent_at", { withTimezone: true }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

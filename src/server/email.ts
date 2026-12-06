@@ -33,8 +33,24 @@ export function isEmailConfigured() {
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export function renderEmail(opts: { heading: string; paragraphs: string[]; cta?: { label: string; href: string } }) {
-  const body = opts.paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(p)}</p>`).join("");
+export function renderEmail(opts: {
+  heading: string;
+  paragraphs: string[];
+  /** Secondary buttons shown before the main call to action (e.g. one download per title). */
+  links?: { label: string; href: string }[];
+  /** Small print shown under the buttons. */
+  note?: string;
+  cta?: { label: string; href: string };
+}) {
+  const body =
+    opts.paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(p)}</p>`).join("") +
+    (opts.links ?? [])
+      .map(
+        (l) =>
+          `<p style="margin:12px 0"><a href="${escapeHtml(l.href)}" style="display:inline-block;background:#14271F;color:#F1EBD7;padding:12px 22px;text-decoration:none;border-radius:2px;font-family:Arial,sans-serif;font-size:14px;letter-spacing:.04em">${escapeHtml(l.label)}</a></p>`,
+      )
+      .join("") +
+    (opts.note ? `<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#6b726c">${escapeHtml(opts.note)}</p>` : "");
   const cta = opts.cta
     ? `<p style="margin:28px 0"><a href="${escapeHtml(opts.cta.href)}" style="background:#14271F;color:#F1EBD7;padding:12px 22px;text-decoration:none;border-radius:2px;font-family:Arial,sans-serif;font-size:14px;letter-spacing:.04em">${escapeHtml(opts.cta.label)}</a></p>`
     : "";

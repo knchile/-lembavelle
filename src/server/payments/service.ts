@@ -1,11 +1,12 @@
 import "server-only";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
 import { audit } from "../audit";
 import { renderEmail, sendEmail } from "../email";
+import { downloadLinkUrl, linkNote } from "../download-links";
 import { emailNotifications, notify, type NotificationInput } from "../notifications";
 import { getSettings } from "../settings";
 import { splitRevenue } from "@/lib/money";
@@ -401,7 +402,7 @@ async function markPaymentFailed(paymentId: string, message: string) {
 export async function fulfilPayment(paymentId: string) {
   const settings = await getSettings();
   const pendingNotifications: NotificationInput[] = [];
-  type Receipt = { email: string; name: string; reference: string; total: string; titles: string[] };
+  type Receipt = { email: string; name: string; reference: string; total: string; titles: string[]; digitalBookIds: string[] };
   const receiptBox: { value: Receipt | null } = { value: null };
 
   await db.transaction(async (tx) => {
@@ -541,6 +542,7 @@ export async function fulfilPayment(paymentId: string) {
       reference: order.reference,
       total: formatMoney(order.totalMinor, order.currency),
       titles: items.map((i) => i.titleSnapshot),
+      digitalBookIds: items.filter((i) => i.format === "digital").map((i) => i.bookId),
     };
   });
 
@@ -548,6 +550,27 @@ export async function fulfilPayment(paymentId: string) {
   await emailNotifications(pendingNotifications.filter((n) => n.type !== "reader.purchase_confirmed"));
   const r = receiptBox.value;
   if (r) {
+    // Personal download links for every digital title the author allows downloads for.
+    const downloads = r.digitalBookIds.length
+      ? await db
+          .select({ entryId: schema.readerLibraries.id, title: schema.books.title })
+          .from(schema.readerLibraries)
+          .innerJoin(schema.books, eq(schema.books.id, schema.readerLibraries.bookId))
+          .where(
+            and(
+              sql`lower(${schema.readerLibraries.email}) = lower(${r.email})`,
+              inArray(schema.readerLibraries.bookId, r.digitalBookIds),
+              isNull(schema.readerLibraries.revokedAt),
+              eq(schema.books.allowDownload, true),
+            ),
+          )
+      : [];
+    if (downloads.length) {
+      await db
+        .update(schema.readerLibraries)
+        .set({ linkSentAt: new Date() })
+        .where(inArray(schema.readerLibraries.id, downloads.map((d) => d.entryId)));
+    }
     await sendEmail({
       to: r.email,
       subject: `Your lembavelle. receipt — ${r.reference}`,
@@ -556,8 +579,12 @@ export async function fulfilPayment(paymentId: string) {
         paragraphs: [
           `Your payment of ${r.total} for order ${r.reference} has been confirmed.`,
           `Titles: ${r.titles.join(", ")}.`,
-          "Sign in (or create an account) with this email address to read your books online.",
+          downloads.length
+            ? "Your books are ready. Tap below to download, or sign in with this email address to read online."
+            : "Sign in (or create an account) with this email address to read your books online.",
         ],
+        links: downloads.map((d) => ({ label: `Download "${d.title}"`, href: downloadLinkUrl(d.entryId) })),
+        note: downloads.length ? linkNote() : undefined,
         cta: { label: "Open my library", href: `${env.appUrl}/library` },
       }),
     });
