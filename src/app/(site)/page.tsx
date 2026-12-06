@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { EmptyState, SectionHeading } from "@/components/ui/misc";
+import { Alert, EmptyState, SectionHeading } from "@/components/ui/misc";
 import { BookCard, BookGrid, Price } from "@/components/books/book-card";
 import { BookCover } from "@/components/books/book-cover";
 import { AddToCartButton } from "@/components/books/add-to-cart-button";
@@ -20,7 +20,8 @@ import {
 import { truncate } from "@/lib/utils";
 
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const { denied } = await searchParams;
   const [featured, recent, best, categories, authors, banners, articles] = await Promise.all([
     featuredBooks(8),
     recentBooks(10),
@@ -35,6 +36,14 @@ export default async function HomePage() {
 
   return (
     <>
+      {denied && (
+        <div className="container-page pt-6">
+          <Alert tone="warning">
+            Your account doesn&apos;t have access to that page. If you were trying to reach the author dashboard, sign out and
+            sign in with your author account.
+          </Alert>
+        </div>
+      )}
       {/* Hero */}
       <section className="relative overflow-hidden border-b hairline">
         <div className="container-page grid items-center gap-14 py-16 md:py-24 lg:grid-cols-12 lg:py-28">

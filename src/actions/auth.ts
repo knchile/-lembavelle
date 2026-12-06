@@ -155,9 +155,9 @@ export async function signInAction(_: ActionState, fd: FormData): Promise<Action
   return { ok: true, redirectTo: safeNext(fd.get("next"), fallback) };
 }
 
-export async function signOutAction() {
+export async function signOutAction(fd?: FormData) {
   await destroySession();
-  redirect("/");
+  redirect(safeNext(fd?.get("next") ?? null, "/"));
 }
 
 /** Consume a verification token and link guest purchases made with this email. */

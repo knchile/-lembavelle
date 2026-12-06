@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { registerAuthorAction } from "@/actions/auth";
+import { registerAuthorAction, signOutAction } from "@/actions/auth";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
+import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/server/auth";
 
 export const metadata: Metadata = {
@@ -18,7 +19,24 @@ const STEPS = [
 ];
 
 export default async function AuthorRegisterPage() {
-  if (await getCurrentUser()) redirect("/dashboard");
+  const user = await getCurrentUser();
+  if (user?.role === "author") redirect("/dashboard");
+  if (user) {
+    return (
+      <div className="container-page max-w-xl py-16 md:py-24">
+        <p className="eyebrow mb-3">Become an author</p>
+        <h1 className="mb-4 text-4xl text-forest">You&apos;re signed in as {user.email}.</h1>
+        <p className="mb-8 text-ink-soft">
+          Author accounts are separate from reader and staff accounts. Sign out, then create your author account with a
+          different email address.
+        </p>
+        <form action={signOutAction}>
+          <input type="hidden" name="next" value="/register/author" />
+          <Button type="submit">Sign out and create an author account</Button>
+        </form>
+      </div>
+    );
+  }
   return (
     <AuthShell
       eyebrow="Publish with lembavelle."
