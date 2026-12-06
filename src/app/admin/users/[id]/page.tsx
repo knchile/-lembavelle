@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { setUserRoleAction, setUserStatusAction, toggleFeaturedAuthorAction } from "@/actions/admin";
+import { setUserRoleAction, setUserStatusAction, toggleFeaturedAuthorAction, verifyUserEmailAction } from "@/actions/admin";
 import { authorOverview, authorSales } from "@/server/author-stats";
 import { getAuthorBalances } from "@/server/earnings";
 import { PageHeader } from "@/components/layout/dashboard-shell";
@@ -161,6 +161,18 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
               )}
             </ActionForm>
           </Card>
+          {!user.emailVerifiedAt && (
+            <Card className="p-6">
+              <h2 className="mb-2 text-2xl text-forest">Email verification</h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                Only do this if you have confirmed that {user.email} belongs to this person, for example by phone. It is recorded in the audit log.
+              </p>
+              <ActionForm action={verifyUserEmailAction}>
+                <input type="hidden" name="userId" value={user.id} />
+                <SubmitButton variant="secondary" confirm={`Mark ${user.email} as verified?`}>Mark email as verified</SubmitButton>
+              </ActionForm>
+            </Card>
+          )}
           {me.role === "super_admin" && (
             <Card className="p-6">
               <h2 className="mb-4 text-2xl text-forest">Role</h2>

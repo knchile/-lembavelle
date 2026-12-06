@@ -339,6 +339,24 @@ export async function setUserStatusAction(_: ActionState, fd: FormData): Promise
   });
 }
 
+/**
+ * Mark a user's email as verified by hand, for when the owner has confirmed
+ * the address another way (e.g. before SMTP is configured). Audited.
+ */
+export async function verifyUserEmailAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const id = String(fd.get("userId"));
+    if (!uuid.safeParse(id).success || id === u.id) return fail("Invalid request.");
+    const [target] = await db.select().from(schema.users).where(eq(schema.users.id, id));
+    if (!target) return fail("User not found.");
+    if (target.emailVerifiedAt) return { ok: true, message: "Email is already verified." };
+    await db.update(schema.users).set({ emailVerifiedAt: new Date(), updatedAt: new Date() }).where(eq(schema.users.id, id));
+    await audit({ actorId: u.id, action: "user.email_verified_by_admin", entityType: "user", entityId: id, details: { email: target.email } });
+    revalidatePath(`/admin/users/${id}`);
+    return { ok: true, message: "Email marked as verified." };
+  });
+}
+
 export async function setUserRoleAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return guarded(async (u) => {
     if (u.role !== "super_admin") return fail("Only a Super Administrator can change roles.");
