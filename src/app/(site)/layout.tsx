@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { CampaignCapture } from "@/components/layout/campaign-capture";
 import { getSetting } from "@/server/settings";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader />
       <main id="main">{children}</main>
       <SiteFooter />
+      <CampaignCapture />
     </>
   );
 }

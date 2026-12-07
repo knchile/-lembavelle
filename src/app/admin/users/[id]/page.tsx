@@ -17,6 +17,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Badge, Card, StatCard, StatusBadge, Table } from "@/components/ui/misc";
 import { formatMoney } from "@/lib/money";
+import { signupSourceLabel } from "@/lib/signup-sources";
 import { countryName, formatDate, formatDateTime } from "@/lib/utils";
 import { requireAdmin } from "../../guard";
 
@@ -56,6 +57,15 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         <StatCard label="Country" value={countryName(user.country)} hint={user.phone ?? undefined} />
         <StatCard label="Books in library" value={library?.n ?? 0} />
       </div>
+      <p className="mt-4 text-sm text-ink-soft">
+        <span className="font-medium text-charcoal">Heard about us:</span> {signupSourceLabel(user.signupSource)}
+        {user.signupSourceDetail && <> — &ldquo;{user.signupSourceDetail}&rdquo;</>}
+        {user.signupUtm && (
+          <span className="ml-2 font-mono text-xs">
+            · came from link: {[user.signupUtm.utm_source, user.signupUtm.utm_medium, user.signupUtm.utm_campaign, user.signupUtm.utm_content].filter(Boolean).join(" / ")}
+          </span>
+        )}
+      </p>
 
       {isAuthor && overview && balances && (
         <section className="mt-10">

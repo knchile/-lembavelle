@@ -7,6 +7,7 @@ import { isLipilaConfigured, lipilaConfig } from "@/server/payments/lipila";
 import { PageHeader } from "@/components/layout/dashboard-shell";
 import { Alert, StatCard, StatusBadge, Table } from "@/components/ui/misc";
 import { formatMoney } from "@/lib/money";
+import { signupSourceLabel } from "@/lib/signup-sources";
 import { formatDateTime } from "@/lib/utils";
 import { requireStaff } from "./guard";
 
@@ -35,6 +36,18 @@ export default async function AdminOverview() {
     ? await db.select().from(schema.orders).where(eq(schema.orders.status, "paid")).orderBy(desc(schema.orders.paidAt)).limit(8)
     : [];
   const lipila = lipilaConfig();
+  // Where authors who joined in the last 30 days say they heard about us,
+  // next to how many arrived through a tagged ad link.
+  const sources = admin
+    ? ((await db.execute(sql`
+        SELECT coalesce(signup_source, 'unknown') AS source,
+               count(*)::int AS n,
+               count(*) FILTER (WHERE signup_utm IS NOT NULL)::int AS tagged
+        FROM users
+        WHERE role = 'author' AND created_at > now() - interval '30 days'
+        GROUP BY 1 ORDER BY 2 DESC
+      `)) as unknown as { source: string; n: number; tagged: number }[])
+    : [];
 
   return (
     <>
@@ -61,6 +74,31 @@ export default async function AdminOverview() {
           </>
         )}
       </div>
+
+      {admin && (
+        <section className="mt-12">
+          <h2 className="mb-1 text-2xl text-forest">How new authors found us</h2>
+          <p className="mb-4 text-sm text-ink-soft">
+            Authors who joined in the last 30 days, by their answer to &ldquo;How did you hear about us?&rdquo;. &ldquo;Via tagged link&rdquo; counts sign-ups that arrived through a link with campaign tags (e.g. an ad).
+          </p>
+          {sources.length ? (
+            <Table>
+              <thead><tr><th>Answer</th><th>Authors</th><th>Via tagged link</th></tr></thead>
+              <tbody>
+                {sources.map((r) => (
+                  <tr key={r.source}>
+                    <td>{r.source === "unknown" ? "Not asked (joined before the question)" : signupSourceLabel(r.source)}</td>
+                    <td>{r.n}</td>
+                    <td>{r.tagged}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          ) : (
+            <p className="text-sm text-ink-soft">No new authors in the last 30 days.</p>
+          )}
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="mb-4 text-2xl text-forest">Review queue</h2>

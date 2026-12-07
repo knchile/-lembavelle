@@ -111,6 +111,11 @@ export const users = pgTable(
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     suspendedReason: text("suspended_reason"),
     emailNotifications: boolean("email_notifications").notNull().default(true),
+    /** Self-reported answer to "How did you hear about us?" (see lib/signup-sources). */
+    signupSource: varchar("signup_source", { length: 32 }),
+    signupSourceDetail: varchar("signup_source_detail", { length: 120 }),
+    /** Campaign tags from the link that first brought this person to the site. */
+    signupUtm: jsonb("signup_utm").$type<Record<string, string>>(),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

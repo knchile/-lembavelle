@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Checkbox, Field, Input, Select } from "@/components/ui/input";
 import type { ActionState } from "@/lib/action";
+import { SIGNUP_SOURCES } from "@/lib/signup-sources";
 import { COUNTRIES } from "@/lib/utils";
 
 export function RegisterForm({ action, author, defaultEmail }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; author?: boolean; defaultEmail?: string }) {
@@ -37,6 +39,13 @@ export function RegisterForm({ action, author, defaultEmail }: { action: (s: Act
               </Select>
             </Field>
           </div>
+          {author && (
+            <SignupSourceField
+              defaultValue={s.values?.signupSource}
+              defaultDetail={s.values?.signupSourceDetail}
+              error={s.fieldErrors?.signupSource}
+            />
+          )}
           <Field label="Password" htmlFor="password" required hint="At least 10 characters, including a letter and a number." error={s.fieldErrors?.password}>
             <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} />
           </Field>
@@ -70,5 +79,36 @@ export function RegisterForm({ action, author, defaultEmail }: { action: (s: Act
         </>
       )}
     </ActionForm>
+  );
+}
+
+const DETAIL_PROMPT: Record<string, { label: string; placeholder: string }> = {
+  other: { label: "Where was that?", placeholder: "e.g. a poster, a podcast, a WhatsApp group" },
+  church_school_event: { label: "Which one?", placeholder: "e.g. the name of the church, school or event" },
+};
+
+function SignupSourceField({ defaultValue, defaultDetail, error }: { defaultValue?: string; defaultDetail?: string; error?: string }) {
+  const [source, setSource] = useState(defaultValue ?? "");
+  const detail = DETAIL_PROMPT[source];
+  return (
+    <div className="space-y-3">
+      <Field label="How did you hear about lembavelle.?" htmlFor="signupSource" required error={error}>
+        <Select id="signupSource" name="signupSource" required value={source} onChange={(e) => setSource(e.target.value)}>
+          <option value="" disabled>
+            Choose one…
+          </option>
+          {SIGNUP_SOURCES.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {detail && (
+        <Field label={detail.label} htmlFor="signupSourceDetail" hint="Optional">
+          <Input id="signupSourceDetail" name="signupSourceDetail" maxLength={120} placeholder={detail.placeholder} defaultValue={defaultDetail} />
+        </Field>
+      )}
+    </div>
   );
 }

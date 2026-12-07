@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -8,6 +9,7 @@ import { fail, type ActionState, zodErrors } from "@/lib/action";
 import { hashPassword, randomToken, sha256, verifyPassword } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { clientIp, userAgent } from "@/lib/request";
+import { SIGNUP_SOURCE_VALUES, UTM_COOKIE, UTM_KEYS } from "@/lib/signup-sources";
 import { slugify } from "@/lib/utils";
 import { audit } from "@/server/audit";
 import {
@@ -39,8 +41,27 @@ const registerSchema = z.object({
   country: z.string().length(2, "Choose your country.").or(z.literal("OTHER")),
   password: passwordSchema,
   penName: z.string().trim().max(160).optional().or(z.literal("")),
+  signupSource: z.enum(SIGNUP_SOURCE_VALUES, { message: "Please tell us how you heard about us." }).optional().or(z.literal("")),
+  signupSourceDetail: z.string().trim().max(120).optional().or(z.literal("")),
   accept: z.literal("on", { message: "Please accept the terms to continue." }),
 });
+
+/** Campaign tags remembered by CampaignCapture; only known keys, short values. */
+async function readCampaignTags(): Promise<Record<string, string> | null> {
+  const raw = (await cookies()).get(UTM_COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(decodeURIComponent(raw)) as Record<string, unknown>;
+    const out: Record<string, string> = {};
+    for (const k of [...UTM_KEYS, "landing"]) {
+      const v = data[k];
+      if (typeof v === "string" && v) out[k] = v.slice(0, 100);
+    }
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Safe internal redirect target (prevents open redirects). */
 function safeNext(next: FormDataEntryValue | null, fallback: string) {
@@ -76,6 +97,10 @@ async function register(fd: FormData, role: "reader" | "author"): Promise<Action
   if (!parsed.success) return fail("Please correct the highlighted fields.", fd, zodErrors(parsed.error));
   const d = parsed.data;
   if (role === "author" && !d.phone) return fail("Please correct the highlighted fields.", fd, { phone: "A phone number is required for authors." });
+  if (role === "author" && !d.signupSource) {
+    return fail("Please correct the highlighted fields.", fd, { signupSource: "Please tell us how you heard about us." });
+  }
+  const campaign = await readCampaignTags();
 
   const [exists] = await db
     .select({ id: schema.users.id })
@@ -94,6 +119,9 @@ async function register(fd: FormData, role: "reader" | "author"): Promise<Action
         country: d.country,
         role,
         passwordHash,
+        signupSource: d.signupSource || null,
+        signupSourceDetail: d.signupSource === "other" || d.signupSource === "church_school_event" ? d.signupSourceDetail || null : null,
+        signupUtm: campaign,
       })
       .returning();
     if (role === "author") {
@@ -117,8 +145,15 @@ async function register(fd: FormData, role: "reader" | "author"): Promise<Action
     return u;
   });
 
+  if (campaign) (await cookies()).delete(UTM_COOKIE);
   await sendVerificationEmail(user.id, user.email, user.fullName);
-  await audit({ actorId: user.id, action: `user.registered.${role}`, entityType: "user", entityId: user.id });
+  await audit({
+    actorId: user.id,
+    action: `user.registered.${role}`,
+    entityType: "user",
+    entityId: user.id,
+    details: { source: d.signupSource || null, utmSource: campaign?.utm_source ?? null },
+  });
   await createSession(user.id, { ip, userAgent: await userAgent() });
   await mergeGuestCart(user.id);
   return { ok: true, redirectTo: "/verify-email?pending=1" };
