@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSettings } from "@/server/settings";
+import { Logo } from "@/components/ui/logo";
 
 const SOCIAL_LABELS: Record<string, string> = {
   facebook: "Facebook",
@@ -17,10 +18,7 @@ export async function SiteFooter() {
     <footer className="mt-24 bg-forest text-ivory">
       <div className="container-page grid gap-12 py-16 md:grid-cols-12">
         <div className="md:col-span-4">
-          <p className="font-display text-4xl">
-            lembavelle<span className="text-sage">.</span>
-          </p>
-          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-sage">A world within words</p>
+          <Logo tone="ivory" tagline />
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-ivory/70">
             An independent publishing marketplace inspired by Lemba and Novelle — bringing African voices to readers everywhere.
           </p>

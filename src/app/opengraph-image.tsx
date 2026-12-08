@@ -1,10 +1,15 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "lembavelle. — A world within words";
+export const alt = "Lembavelle — A world within words";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
+// Shown when a lembavelle.com link is shared on WhatsApp, Facebook, X, etc.
+export default async function OpengraphImage() {
+  const logo = await readFile(join(process.cwd(), "public/brand/logo-stacked.png"));
+  const src = `data:image/png;base64,${logo.toString("base64")}`;
   return new ImageResponse(
     (
       <div
@@ -13,19 +18,17 @@ export default function OpengraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#14271F",
-          color: "#F1EBD7",
-          padding: "72px 80px",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#FEF9F6",
+          color: "#3C2E29",
           fontFamily: "serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, textTransform: "uppercase", color: "#A6B3A5" }}>A world within words</div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontSize: 150, lineHeight: 1 }}>lembavelle.</div>
-          <div style={{ display: "flex", marginTop: 28, fontSize: 40, color: "#EAE3D1" }}>Every story deserves to be read.</div>
+        <img src={src} width={588} height={369} alt="" />
+        <div style={{ display: "flex", marginTop: 36, fontSize: 26, letterSpacing: 10, textTransform: "uppercase", color: "#BF8D50" }}>
+          A world within words
         </div>
-        <div style={{ display: "flex", height: 2, background: "#A6B3A5", opacity: 0.5 }} />
       </div>
     ),
     size,

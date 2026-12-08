@@ -56,7 +56,7 @@ export function renderEmail(opts: {
     : "";
   return `<!doctype html><html><body style="margin:0;background:#F1EBD7;padding:32px 12px;font-family:Georgia,serif;color:#171B18">
   <div style="max-width:560px;margin:0 auto;background:#FFFFFF;padding:40px 32px;border:1px solid #EAE3D1">
-    <div style="font-size:26px;color:#14271F;margin-bottom:4px">lembavelle.</div>
+    <img src="${escapeHtml(env.appUrl)}/brand/logo-horizontal.png" width="190" height="44" alt="Lembavelle" style="display:block;border:0;height:44px;width:190px;font-size:24px;color:#3C2E29;margin-bottom:8px"/>
     <div style="font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#A6B3A5;margin-bottom:28px">A world within words</div>
     <h1 style="font-size:22px;font-weight:normal;margin:0 0 20px;color:#14271F">${escapeHtml(opts.heading)}</h1>
     ${body}${cta}
