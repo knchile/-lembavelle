@@ -10,7 +10,7 @@ import { audit } from "@/server/audit";
 import { assertUser, AuthError, type SessionUser } from "@/server/auth";
 import { requestWithdrawal, WithdrawalError } from "@/server/earnings";
 import { notifyAndEmail } from "@/server/notifications";
-import { notifyFollowersOfRelease, uniqueBookSlug } from "@/server/books";
+import { missingBeforePublish, notifyFollowersOfRelease, publishBlockedMessage, uniqueBookSlug } from "@/server/books";
 import { getSettings } from "@/server/settings";
 import { isAllowedImageUrl } from "@/server/storage";
 
@@ -159,6 +159,10 @@ export async function saveBookAction(_: ActionState, fd: FormData): Promise<Acti
     return fail("This book is being reviewed and cannot be edited right now.", fd);
   }
 
+  if (["published", "approved"].includes(book.status) && !d.categoryId) {
+    return fail("Please correct the highlighted fields.", fd, { categoryId: "A live book needs a category." });
+  }
+
   if (book.status === "published") {
     // Pricing changes apply immediately; content changes are staged for review.
     const changes: Record<string, unknown> = {};
@@ -255,10 +259,17 @@ export async function submitBookAction(_: ActionState, fd: FormData): Promise<Ac
   return { ok: true, message: "Submitted for review. We'll notify you as soon as our editors have reviewed it." };
 }
 
-export async function publishApprovedBookAction(fd: FormData) {
-  const user = await assertUser({ roles: ["author"] });
+export async function publishApprovedBookAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  let user: SessionUser;
+  try {
+    user = await assertUser({ roles: ["author"] });
+  } catch (e) {
+    return fail((e as AuthError).message);
+  }
   const book = await loadOwnBook(user, String(fd.get("bookId") ?? ""));
-  if (!book || book.status !== "approved") return;
+  if (!book || book.status !== "approved") return fail("This book isn't ready to publish.");
+  const missing = await missingBeforePublish(book);
+  if (missing.length) return fail(publishBlockedMessage(missing));
   await db
     .update(schema.books)
     .set({ status: "published", publishedAt: book.publishedAt ?? new Date(), updatedAt: new Date() })
@@ -266,7 +277,9 @@ export async function publishApprovedBookAction(fd: FormData) {
   await audit({ actorId: user.id, action: "book.published_by_author", entityType: "book", entityId: book.id });
   await notifyFollowersOfRelease(book);
   revalidatePath("/dashboard/books");
+  revalidatePath(`/dashboard/books/${book.id}`);
   revalidatePath("/");
+  return { ok: true, message: "Your book is live in the store." };
 }
 
 export async function unpublishOwnBookAction(fd: FormData) {

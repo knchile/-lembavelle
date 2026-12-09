@@ -21,6 +21,7 @@ export default async function AdminOverview() {
       (SELECT count(*)::int FROM books WHERE status = 'published') AS published,
       (SELECT count(*)::int FROM books WHERE status IN ('submitted','under_review')) AS pending,
       (SELECT count(*)::int FROM books WHERE pending_changes IS NOT NULL) AS changes,
+      (SELECT count(*)::int FROM books WHERE status = 'published' AND category_id IS NULL) AS live_uncategorised,
       (SELECT count(*)::int FROM orders WHERE status = 'paid') AS orders,
       (SELECT count(*)::int FROM orders WHERE status = 'paid' AND paid_at > now() - interval '30 days') AS orders30,
       (SELECT coalesce(sum(gross_minor),0)::bigint FROM author_earnings WHERE created_at > now() - interval '30 days') AS gross30
@@ -59,6 +60,12 @@ export default async function AdminOverview() {
       )}
       {admin && isLipilaConfigured() && lipila.environment === "sandbox" && (
         <Alert tone="info" className="mb-6">Payments are running against the Lipila <strong>sandbox</strong>. No real money is collected.</Alert>
+      )}
+      {Number(counts.live_uncategorised) > 0 && (
+        <Alert tone="warning" className="mb-6">
+          {counts.live_uncategorised} live {Number(counts.live_uncategorised) === 1 ? "book has" : "books have"} no category, so readers browsing categories can&apos;t find {Number(counts.live_uncategorised) === 1 ? "it" : "them"}.{" "}
+          <Link href="/admin/books?status=uncategorised" className="underline">Fix now</Link>
+        </Alert>
       )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Published books" value={counts.published} />

@@ -29,6 +29,13 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
   if (!user) notFound();
   const isAuthor = user.role === "author";
   const [profile] = isAuthor ? await db.select().from(schema.authorProfiles).where(eq(schema.authorProfiles.userId, id)) : [];
+  const categories = isAuthor
+    ? await db
+        .select({ id: schema.bookCategories.id, name: schema.bookCategories.name })
+        .from(schema.bookCategories)
+        .where(eq(schema.bookCategories.isActive, true))
+        .orderBy(schema.bookCategories.sortOrder)
+    : [];
   const [overview, balances, sales, books, orders, withdrawals, [library]] = await Promise.all([
     isAuthor ? authorOverview(id) : null,
     isAuthor ? getAuthorBalances(id) : null,
@@ -93,13 +100,21 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                 For authors who send you their manuscript. The book is theirs — it appears in their dashboard and they
                 earn from every sale. You&apos;ll upload the PDF and cover on the next screen, then approve it.
               </p>
-              <ActionForm action={adminCreateBookForAuthorAction} className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
+              <ActionForm action={adminCreateBookForAuthorAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_2fr_1fr_auto] lg:items-end">
                 <input type="hidden" name="authorId" value={user.id} />
                 <Field label="Book title" htmlFor="nb-title" required>
                   <Input id="nb-title" name="title" required maxLength={200} />
                 </Field>
                 <Field label="Author name on the cover" htmlFor="nb-author" required>
                   <Input id="nb-author" name="authorName" required defaultValue={profile?.displayName ?? user.fullName} maxLength={160} />
+                </Field>
+                <Field label="Category" htmlFor="nb-category" required>
+                  <Select id="nb-category" name="categoryId" required defaultValue="">
+                    <option value="" disabled>Choose…</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </Select>
                 </Field>
                 <Field label="Price (ZMW)" htmlFor="nb-price" required>
                   <Input id="nb-price" name="price" inputMode="decimal" required placeholder="30" />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isAdminRole } from "@/server/auth";
 import { recomputeBestsellersAction } from "@/actions/admin";
@@ -27,6 +27,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
   if (status === "queue") conds.push(or(eq(b.status, "submitted"), eq(b.status, "under_review"))!);
   else if (status === "changes") conds.push(isNotNull(b.pendingChanges));
   else if (status === "featured") conds.push(eq(b.isFeatured, true));
+  else if (status === "uncategorised") conds.push(isNull(b.categoryId));
   else if ((STATUSES as readonly string[]).includes(status)) conds.push(eq(b.status, status as (typeof STATUSES)[number]));
   if (q) conds.push(or(ilike(b.title, `%${q}%`), ilike(b.authorName, `%${q}%`), ilike(b.isbn, `%${q}%`))!);
   const where = conds.length ? and(...conds) : undefined;
@@ -36,6 +37,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
     db.select({ n: sql<number>`count(*)::int` }).from(b).where(where),
     db.select({ status: b.status, n: sql<number>`count(*)::int` }).from(b).groupBy(b.status),
   ]);
+  const [{ uncategorised }] = await db.select({ uncategorised: sql<number>`count(*)::int` }).from(b).where(isNull(b.categoryId));
   const count = Object.fromEntries(countRows.map((r) => [r.status, r.n])) as Record<string, number>;
 
   return (
@@ -64,6 +66,7 @@ export default async function AdminBooks({ searchParams }: { searchParams: Promi
           { value: "changes", label: "Pending edits" },
           { value: "all", label: "All" },
           { value: "featured", label: "Featured" },
+          { value: "uncategorised", label: "No category", count: uncategorised },
           ...STATUSES.map((s) => ({ value: s, label: s.replace("_", " "), count: count[s] ?? 0 })),
         ]}
       />

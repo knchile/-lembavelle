@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { randomToken } from "@/lib/crypto";
 import { slugify } from "@/lib/utils";
@@ -38,3 +38,24 @@ export async function notifyFollowersOfRelease(book: { authorId: string; title: 
   );
 }
 
+
+/**
+ * What a book still lacks before it may be live in the store: a category (so
+ * readers can find it) and a PDF or EPUB (so buyers have something to read).
+ * Every path that sets a book to "published" must check this.
+ */
+export async function missingBeforePublish(book: { id: string; categoryId: string | null }) {
+  const missing: string[] = [];
+  if (!book.categoryId) missing.push("a category");
+  const [file] = await db
+    .select({ id: schema.bookFiles.id })
+    .from(schema.bookFiles)
+    .where(and(eq(schema.bookFiles.bookId, book.id), eq(schema.bookFiles.pending, false), inArray(schema.bookFiles.kind, ["pdf", "epub"])))
+    .limit(1);
+  if (!file) missing.push("a PDF or EPUB manuscript");
+  return missing;
+}
+
+export function publishBlockedMessage(missing: string[]) {
+  return `This book can't go live yet. Please add ${missing.join(" and ")} first.`;
+}

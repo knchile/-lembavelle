@@ -17,7 +17,7 @@ import {
   STAFF_ROLES,
   type SessionUser,
 } from "@/server/auth";
-import { notifyFollowersOfRelease, uniqueBookSlug } from "@/server/books";
+import { missingBeforePublish, notifyFollowersOfRelease, publishBlockedMessage, uniqueBookSlug } from "@/server/books";
 import { notifyAndEmail } from "@/server/notifications";
 import { verifyPayment } from "@/server/payments/service";
 import { setSetting, type Settings } from "@/server/settings";
@@ -73,12 +73,8 @@ export async function approveBookAction(_: ActionState, fd: FormData): Promise<A
     if (!book || !["submitted", "under_review"].includes(book.status)) return fail("This book is not awaiting review.");
     const publish = fd.get("publish") === "1";
     if (publish) {
-      const [file] = await db
-        .select({ id: schema.bookFiles.id })
-        .from(schema.bookFiles)
-        .where(and(eq(schema.bookFiles.bookId, book.id), eq(schema.bookFiles.pending, false), inArray(schema.bookFiles.kind, ["pdf", "epub"])))
-        .limit(1);
-      if (!file) return fail("Upload a PDF or EPUB before publishing — buyers would have nothing to read.");
+      const missing = await missingBeforePublish(book);
+      if (missing.length) return fail(publishBlockedMessage(missing));
     }
     await db
       .update(schema.books)
@@ -158,17 +154,21 @@ export async function unpublishBookAction(_: ActionState, fd: FormData): Promise
   });
 }
 
-export async function republishBookAction(fd: FormData) {
-  const u = await admin();
-  const book = await getBook(String(fd.get("bookId")));
-  if (!book || !["unpublished", "approved"].includes(book.status)) return;
-  await db
-    .update(schema.books)
-    .set({ status: "published", publishedAt: book.publishedAt ?? new Date(), updatedAt: new Date() })
-    .where(eq(schema.books.id, book.id));
-  await audit({ actorId: u.id, action: "book.published_by_admin", entityType: "book", entityId: book.id });
-  revalidateStore(book.slug);
-  revalidatePath(`/admin/books/${book.id}`);
+export async function republishBookAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const book = await getBook(String(fd.get("bookId")));
+    if (!book || !["unpublished", "approved"].includes(book.status)) return fail("This book can't be published from its current state.");
+    const missing = await missingBeforePublish(book);
+    if (missing.length) return fail(publishBlockedMessage(missing));
+    await db
+      .update(schema.books)
+      .set({ status: "published", publishedAt: book.publishedAt ?? new Date(), updatedAt: new Date() })
+      .where(eq(schema.books.id, book.id));
+    await audit({ actorId: u.id, action: "book.published_by_admin", entityType: "book", entityId: book.id });
+    revalidateStore(book.slug);
+    revalidatePath(`/admin/books/${book.id}`);
+    return { ok: true, message: "Published." };
+  });
 }
 
 /** Remove inappropriate content: unpublish AND revoke reader access (use sparingly). */
@@ -226,6 +226,7 @@ export async function approvePendingChangesAction(_: ActionState, fd: FormData):
     const book = await getBook(String(fd.get("bookId")));
     if (!book?.pendingChanges) return fail("No pending changes.");
     const changes = { ...book.pendingChanges };
+    if ("categoryId" in changes && !changes.categoryId) return fail("These edits would remove the book's category. Reject them, or set a category first.");
     const fileKeys = Object.keys(changes).filter((k) => k.startsWith("file_"));
     for (const k of fileKeys) delete changes[k];
     const allowed = new Set(["title", "subtitle", "description", "authorName", "coverUrl", "categoryId", "genre", "language", "isbn", "publicationDate", "edition", "publisherName", "pageCount", "keywords"]);
@@ -289,7 +290,7 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         genre: z.string().trim().max(80),
         publisherName: z.string().trim().max(160).optional().default(""),
         description: z.string().trim().max(20000),
-        categoryId: z.string().uuid().or(z.literal("")),
+        categoryId: z.string().uuid({ message: "Choose a category." }),
         price: z.string(),
         promoPrice: z.string(),
         adminNotes: z.string().max(4000),
@@ -301,6 +302,8 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
     const price = parseMoneyToMinor(d.price);
     const promo = d.promoPrice ? parseMoneyToMinor(d.promoPrice) : null;
     if (price === null || (d.promoPrice && (promo === null || promo >= price))) return fail("Invalid price.", fd, { price: "Check prices." });
+    const [category] = await db.select({ id: schema.bookCategories.id }).from(schema.bookCategories).where(eq(schema.bookCategories.id, d.categoryId));
+    if (!category) return fail("Please correct the highlighted fields.", fd, { categoryId: "Choose a category." });
     await db
       .update(schema.books)
       .set({
@@ -310,7 +313,7 @@ export async function adminEditBookAction(_: ActionState, fd: FormData): Promise
         genre: d.genre || null,
         publisherName: d.publisherName || null,
         description: d.description,
-        categoryId: d.categoryId || null,
+        categoryId: d.categoryId,
         priceMinor: price,
         promoPriceMinor: promo,
         adminNotes: d.adminNotes || null,
@@ -353,6 +356,7 @@ export async function adminCreateBookForAuthorAction(_: ActionState, fd: FormDat
         authorId: z.string().uuid(),
         title: z.string().trim().min(1, "A title is required.").max(200),
         authorName: z.string().trim().min(2, "Enter the author name as it should appear.").max(160),
+        categoryId: z.string().uuid({ message: "Choose a category." }),
         price: z.string().trim().min(1, "Set a price."),
       })
       .safeParse(Object.fromEntries(fd));
@@ -365,6 +369,9 @@ export async function adminCreateBookForAuthorAction(_: ActionState, fd: FormDat
     if (!author || author.role !== "author") return fail("Books can only be added to author accounts.");
     if (author.status !== "active") return fail("This author account is suspended.");
 
+    const [category] = await db.select({ id: schema.bookCategories.id }).from(schema.bookCategories).where(eq(schema.bookCategories.id, d.categoryId));
+    if (!category) return fail("Please correct the highlighted fields.", fd, { categoryId: "Choose a category." });
+
     const now = new Date();
     const [book] = await db
       .insert(schema.books)
@@ -375,6 +382,7 @@ export async function adminCreateBookForAuthorAction(_: ActionState, fd: FormDat
         submittedAt: now,
         title: d.title,
         authorName: d.authorName,
+        categoryId: d.categoryId,
         priceMinor,
         allowDownload: true,
         adminNotes: `Added by ${u.email} on the author's behalf.`,

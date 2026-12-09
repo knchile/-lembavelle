@@ -100,10 +100,10 @@ export default async function EditBookPage({ params, searchParams }: { params: P
             </form>
           )}
           {book.status === "approved" && (
-            <form action={publishApprovedBookAction}>
+            <ActionForm action={publishApprovedBookAction} className="max-w-md">
               <input type="hidden" name="bookId" value={book.id} />
               <SubmitButton>Publish now</SubmitButton>
-            </form>
+            </ActionForm>
           )}
           {book.status === "published" && (
             <form action={unpublishOwnBookAction}>

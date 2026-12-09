@@ -138,8 +138,15 @@ export default async function AdminBookPage({
         <div className="min-w-0 space-y-8">
           {created && (
             <Alert tone="success">
-              Book created for {author.fullName}. Upload the cover (under the placeholder on the left) and the PDF below, add the description under Edit book,
+              Book created for {author.fullName}. Upload the cover (under the placeholder on the left) and the PDF below, add the description and check the category under Edit book,
               then use Approve &amp; publish.
+            </Alert>
+          )}
+          {!book.categoryId && (
+            <Alert tone={book.status === "published" ? "error" : "warning"}>
+              {book.status === "published"
+                ? "This live book has no category, so readers browsing categories can't find it. Choose one under Edit book below."
+                : "No category yet. Choose one under Edit book below — the book can't go live without it."}
             </Alert>
           )}
           {book.rejectionReason && (
@@ -191,8 +198,12 @@ export default async function AdminBookPage({
             <Card className="p-6">
               <h2 className="mb-1 text-2xl text-forest">Editorial decision</h2>
               <p className="mb-5 text-sm text-ink-soft">Check the manuscript, cover, metadata and pricing against the publishing guidelines.</p>
-              {!hasManuscript && (
-                <Alert tone="warning" className="mb-5">No PDF or EPUB has been uploaded yet — buyers would have nothing to read.</Alert>
+              {(!hasManuscript || !book.categoryId) && (
+                <Alert tone="warning" className="mb-5">
+                  Before this can be published:{!book.categoryId && " choose a category"}
+                  {!book.categoryId && !hasManuscript && " and"}
+                  {!hasManuscript && " upload a PDF or EPUB"}.
+                </Alert>
               )}
               {book.status === "submitted" && (
                 <form action={startReviewAction} className="mb-5">
@@ -273,10 +284,10 @@ export default async function AdminBookPage({
                   </form>
                 ))}
                 {(book.status === "unpublished" || book.status === "approved") && (
-                  <form action={republishBookAction}>
+                  <ActionForm action={republishBookAction}>
                     <input type="hidden" name="bookId" value={book.id} />
                     <SubmitButton size="sm" confirm="Publish this book to the store?">Publish</SubmitButton>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
               {book.status === "published" && (
@@ -312,9 +323,9 @@ export default async function AdminBookPage({
                 <Field label="Author name" htmlFor="authorName"><Input id="authorName" name="authorName" defaultValue={book.authorName} required /></Field>
                 <Field label="Genre" htmlFor="genre"><Input id="genre" name="genre" defaultValue={book.genre ?? ""} /></Field>
                 <Field label="Publisher" htmlFor="publisherName" hint="Blank shows lembavelle."><Input id="publisherName" name="publisherName" maxLength={160} defaultValue={book.publisherName ?? ""} /></Field>
-                <Field label="Category" htmlFor="categoryId">
-                  <Select id="categoryId" name="categoryId" defaultValue={book.categoryId ?? ""}>
-                    <option value="">— None —</option>
+                <Field label="Category" htmlFor="categoryId" required>
+                  <Select id="categoryId" name="categoryId" defaultValue={book.categoryId ?? ""} required>
+                    <option value="" disabled>Choose a category…</option>
                     {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
                 </Field>
