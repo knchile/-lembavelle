@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { fail, type ActionState, zodErrors } from "@/lib/action";
 import { parseMoneyToMinor } from "@/lib/money";
+import { isValidIsbn, normalizeIsbn } from "@/lib/isbn";
 import { audit } from "@/server/audit";
 import { assertUser, AuthError, type SessionUser } from "@/server/auth";
 import { requestWithdrawal, WithdrawalError } from "@/server/earnings";
@@ -46,8 +47,12 @@ const bookSchema = z.object({
   isbn: z
     .string()
     .trim()
-    .transform((v) => v.replace(/[-\s]/g, ""))
+    .transform(normalizeIsbn)
     .refine((v) => v === "" || /^(\d{9}[\dX]|\d{13})$/.test(v), "ISBN must be 10 or 13 digits.")
+    .refine(
+      (v) => v === "" || !/^(\d{9}[\dX]|\d{13})$/.test(v) || isValidIsbn(v),
+      "This ISBN's check digit doesn't match. Please copy it exactly from your ISBN certificate.",
+    )
     .optional()
     .transform((v) => v || null),
   publicationDate: z
