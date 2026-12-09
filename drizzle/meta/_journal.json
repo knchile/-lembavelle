@@ -36,6 +36,13 @@
       "when": 1796796339271,
       "tag": "0004_categorise_walking_in_gods_grace",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796842585623,
+      "tag": "0005_new_books_read_online_only",
+      "breakpoints": true
     }
   ]
 }

@@ -253,7 +253,7 @@ export const books = pgTable(
     physicalAvailable: boolean("physical_available").notNull().default(false),
     physicalPriceMinor: bigint("physical_price_minor", { mode: "number" }),
     stockQuantity: integer("stock_quantity").notNull().default(0),
-    allowDownload: boolean("allow_download").notNull().default(true),
+    allowDownload: boolean("allow_download").notNull().default(false),
     status: bookStatus("status").notNull().default("draft"),
     rejectionReason: text("rejection_reason"),
     /** Edits to a live book awaiting editorial review (applied on approval). */

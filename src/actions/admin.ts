@@ -384,7 +384,7 @@ export async function adminCreateBookForAuthorAction(_: ActionState, fd: FormDat
         authorName: d.authorName,
         categoryId: d.categoryId,
         priceMinor,
-        allowDownload: true,
+        allowDownload: false,
         adminNotes: `Added by ${u.email} on the author's behalf.`,
       })
       .returning();

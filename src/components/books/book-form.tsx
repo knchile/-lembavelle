@@ -149,11 +149,34 @@ export function BookForm({
                   <Input id="promoPrice" name="promoPrice" inputMode="decimal" defaultValue={v("promoPrice", money(book.promoPriceMinor))} />
                 </Field>
               </div>
-              <Checkbox
-                name="allowDownload"
-                defaultChecked={s.values ? s.values.allowDownload === "on" : book.allowDownload}
-                label="Allow buyers to download the file (in addition to reading online). Downloads are limited and time-limited links are used."
-              />
+              <fieldset className="border hairline p-5">
+                <legend className="px-1 text-sm font-medium text-charcoal">How can buyers access your book?</legend>
+                {(() => {
+                  const downloads = s.values ? s.values.allowDownload === "on" : book.allowDownload;
+                  return (
+                    <div className="mt-2 space-y-4">
+                      <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-soft">
+                        <input type="radio" name="allowDownload" value="off" defaultChecked={!downloads} className="mt-0.5 size-4 accent-forest" />
+                        <span>
+                          <strong className="text-charcoal">Read online only (recommended)</strong>
+                          <br />
+                          Buyers read in the Lembavelle reader on any device. No file is handed over, which makes your book much
+                          harder to share or pirate.
+                        </span>
+                      </label>
+                      <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-soft">
+                        <input type="radio" name="allowDownload" value="on" defaultChecked={downloads} className="mt-0.5 size-4 accent-forest" />
+                        <span>
+                          <strong className="text-charcoal">Read online and download</strong>
+                          <br />
+                          Buyers can also download the PDF/EPUB a limited number of times. Convenient for offline reading, but
+                          once a file is downloaded it can be copied and shared.
+                        </span>
+                      </label>
+                    </div>
+                  );
+                })()}
+              </fieldset>
               <div className="border hairline bg-cream/40 p-5">
                 <Checkbox
                   name="physicalAvailable"

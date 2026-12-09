@@ -37,7 +37,7 @@ export default async function NewBookPage() {
           physicalAvailable: false,
           physicalPriceMinor: null,
           stockQuantity: 0,
-          allowDownload: true,
+          allowDownload: false,
         }}
       />
     </>

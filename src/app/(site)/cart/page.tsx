@@ -34,7 +34,7 @@ export default async function CartPage() {
                       {l.title}
                     </Link>
                     <p className="text-sm text-ink-soft">{l.authorName}</p>
-                    <p className="eyebrow mt-2 text-[10px]">{l.format === "digital" ? "eBook · read online & download" : "Print edition"}</p>
+                    <p className="eyebrow mt-2 text-[10px]">{l.format === "digital" ? "eBook · read online" : "Print edition"}</p>
                     {l.format === "physical" ? (
                       <div className="mt-3 inline-flex items-center border hairline">
                         <form action={updateCartItemAction}>

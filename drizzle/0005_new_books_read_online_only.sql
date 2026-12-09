@@ -1,0 +1,1 @@
+ALTER TABLE "books" ALTER COLUMN "allow_download" SET DEFAULT false;

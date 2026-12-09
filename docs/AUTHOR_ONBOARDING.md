@@ -20,7 +20,7 @@ This guide covers publishing on lembavelle. It can be adapted into a public FAQ 
 | Metadata | Category, genre, language, keywords, ISBN (optional), publication date, edition, page count. |
 | Price | In Kwacha (ZMW). An optional promotional price must be lower than the regular price. |
 | Print edition (optional) | Price and stock quantity, if you can fulfil physical copies. |
-| Downloads | Choose whether buyers may download the file or read online only. |
+| Access | Choose "Read online only" (the default, recommended against piracy) or "Read online and download". |
 
 ## 3. Submit for review
 

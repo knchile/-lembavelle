@@ -336,7 +336,7 @@ export default async function AdminBookPage({
                 <Field label="Description (Markdown)" htmlFor="description" className="sm:col-span-2"><Textarea id="description" name="description" rows={8} defaultValue={book.description} /></Field>
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
                   <input type="checkbox" name="allowDownload" defaultChecked={book.allowDownload} className="size-4 accent-forest" />
-                  Buyers can download the file (otherwise online reading only)
+                  Buyers can also download the file (unticked = read online only, recommended against piracy)
                 </label>
                 <Field label="Internal admin notes" htmlFor="adminNotes" className="sm:col-span-2"><Textarea id="adminNotes" name="adminNotes" rows={3} defaultValue={book.adminNotes ?? ""} /></Field>
                 <div className="sm:col-span-2"><SubmitButton>Save changes</SubmitButton></div>
