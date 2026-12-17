@@ -57,6 +57,13 @@
       "when": 1797536017301,
       "tag": "0007_legal_company_details",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797536818168,
+      "tag": "0008_book_launch_kit",
+      "breakpoints": true
     }
   ]
 }

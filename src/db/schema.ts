@@ -267,6 +267,8 @@ export const books = pgTable(
     ratingCount: integer("rating_count").notNull().default(0),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** When the launch posters were first emailed (claimed atomically to send once). */
+    launchKitSentAt: timestamp("launch_kit_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

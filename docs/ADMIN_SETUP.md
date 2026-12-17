@@ -48,6 +48,24 @@ Every server action and protected API route re-checks the role on the server. Hi
    - **Approve only**: the author publishes when ready.
    - **Reject** with a reason, which is emailed to the author.
 
+### Launch posters
+
+When a book goes live for the first time, by any route (Approve & publish, Publish now, or the author publishing an approved book), the site renders two posters from the book's cover, title, category, price and description:
+
+- a 1080×1080 square post
+- a 1080×1920 story, with text kept clear of the app controls
+
+It emails both as PNGs plus a two-page PDF, together with the book link and a suggested caption, to:
+
+- the author
+- the **contact email** in Admin → Settings
+
+This happens in the background after the click, and only once per book: unpublishing and republishing does not send them again.
+
+To preview the posters before publishing, or to send them again (for example after a cover change), use the **Launch posters** card on the book's admin page. Books published before this feature have not had their posters sent. Use **Email posters to author** on each one.
+
+Requirements: SMTP must be configured, as for all email. Each email is about 2–3 MB.
+
 ### Pending edits
 
 Changes to a live book's content are shown as a diff of live versus proposed values. Approving applies them. Price changes take effect immediately and need no approval.

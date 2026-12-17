@@ -18,7 +18,8 @@ import {
   type SessionUser,
 } from "@/server/auth";
 import { missingBeforePublish, notifyFollowersOfRelease, publishBlockedMessage, uniqueBookSlug } from "@/server/books";
-import { notifyAndEmail } from "@/server/notifications";
+import { notify, notifyAndEmail } from "@/server/notifications";
+import { queueLaunchKit, sendLaunchKit } from "@/server/posters";
 import { verifyPayment } from "@/server/payments/service";
 import { setSetting, type Settings } from "@/server/settings";
 import { isAllowedImageUrl } from "@/server/storage";
@@ -87,7 +88,10 @@ export async function approveBookAction(_: ActionState, fd: FormData): Promise<A
       })
       .where(eq(schema.books.id, book.id));
     await audit({ actorId: u.id, action: publish ? "book.approved_published" : "book.approved", entityType: "book", entityId: book.id });
-    await notifyAndEmail([
+    // Going live for the first time: the launch-kit email (with posters) is
+    // the author's email, so only add the in-app notification here.
+    const firstLive = publish && !book.publishedAt;
+    await (firstLive ? notify : notifyAndEmail)([
       {
         userId: book.authorId,
         type: "author.book_approved",
@@ -96,10 +100,35 @@ export async function approveBookAction(_: ActionState, fd: FormData): Promise<A
         href: publish ? `/books/${book.slug}` : `/dashboard/books/${book.id}`,
       },
     ]);
-    if (publish) await notifyFollowersOfRelease(book);
+    if (publish) {
+      await notifyFollowersOfRelease(book);
+      if (!book.publishedAt) queueLaunchKit(book.id);
+    }
     revalidateStore(book.slug);
     revalidatePath(`/admin/books/${book.id}`);
-    return { ok: true, message: publish ? "Approved and published." : "Approved. The author can now publish it." };
+    return {
+      ok: true,
+      message: publish
+        ? book.publishedAt
+          ? "Approved and published."
+          : "Approved and published. The launch posters are being emailed to the author and to you."
+        : "Approved. The author can now publish it.",
+    };
+  }, STAFF_ROLES);
+}
+
+/** Email the launch posters again (or for the first time, for books published before this feature). */
+export async function sendLaunchKitAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const book = await getBook(String(fd.get("bookId")));
+    if (!book || book.status !== "published") return fail("Only live books have launch posters.");
+    const r = await sendLaunchKit(book.id, { onlyOnce: false });
+    if (!r.sent) return fail("The posters could not be sent. Please try again in a minute.");
+    await db.update(schema.books).set({ launchKitSentAt: new Date() }).where(eq(schema.books.id, book.id));
+    await audit({ actorId: u.id, action: "book.launch_kit_sent", entityType: "book", entityId: book.id });
+    revalidatePath(`/admin/books/${book.id}`);
+    if (!r.attached) return fail("The email went out, but the posters could not be rendered. Use the download links instead.");
+    return { ok: true, message: "Launch posters emailed to the author and to you." };
   }, STAFF_ROLES);
 }
 
@@ -167,7 +196,7 @@ export async function republishBookAction(_: ActionState, fd: FormData): Promise
     await audit({ actorId: u.id, action: "book.published_by_admin", entityType: "book", entityId: book.id });
     if (!book.publishedAt) {
       // First time live (approved earlier with "Approve only"): tell the author and their followers.
-      await notifyAndEmail([
+      await notify([
         {
           userId: book.authorId,
           type: "author.book_approved",
@@ -177,10 +206,11 @@ export async function republishBookAction(_: ActionState, fd: FormData): Promise
         },
       ]);
       await notifyFollowersOfRelease(book);
+      queueLaunchKit(book.id);
     }
     revalidateStore(book.slug);
     revalidatePath(`/admin/books/${book.id}`);
-    return { ok: true, message: "Published." };
+    return { ok: true, message: book.publishedAt ? "Published." : "Published. The launch posters are being emailed to the author and to you." };
   });
 }
 

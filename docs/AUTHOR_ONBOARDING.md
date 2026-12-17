@@ -43,6 +43,7 @@ Statuses:
 - **Content changes** (title, description, cover, files…) to a live book are sent to the editors. Your current version stays on sale until the changes are approved.
 - **Unpublishing** removes the book from the store. Readers who already bought it keep access.
 - Followers are notified when you publish a new book.
+- **Launch posters**: when your book first goes live, we email you two ready-made social media posters plus a PDF with both. The square post suits Facebook and Instagram feeds. The tall story suits WhatsApp Status and Instagram Stories. The email also has your book's link and a caption you can copy. You can download the posters again at any time from **Share your book** on your book's dashboard page. They always use the book's current cover, title and price.
 
 ## 5. Earnings and withdrawals
 

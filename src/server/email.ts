@@ -43,7 +43,7 @@ export function renderEmail(opts: {
   cta?: { label: string; href: string };
 }) {
   const body =
-    opts.paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(p)}</p>`).join("") +
+    opts.paragraphs.map((p) => `<p style="margin:0 0 16px;line-height:1.6;white-space:pre-line">${escapeHtml(p)}</p>`).join("") +
     (opts.links ?? [])
       .map(
         (l) =>
@@ -65,15 +65,17 @@ export function renderEmail(opts: {
   </div></body></html>`;
 }
 
-export async function sendEmail(msg: { to: string; subject: string; html: string; text?: string }) {
+export type EmailAttachment = { filename: string; content: Buffer; contentType: string };
+
+export async function sendEmail(msg: { to: string; subject: string; html: string; text?: string; attachments?: EmailAttachment[] }) {
   const t = getTransporter();
   const from = process.env.EMAIL_FROM ?? "lembavelle. <no-reply@lembavelle.com>";
   if (!t) {
-    console.info(`[email:dev] To: ${msg.to} | Subject: ${msg.subject}\n${msg.text ?? msg.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")}`);
+    console.info(`[email:dev] To: ${msg.to} | Subject: ${msg.subject}${msg.attachments?.length ? ` | Attachments: ${msg.attachments.map((a) => `${a.filename} (${Math.round(a.content.length / 1024)} KB)`).join(", ")}` : ""}\n${msg.text ?? msg.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")}`);
     return { delivered: false };
   }
   try {
-    await t.sendMail({ from, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text });
+    await t.sendMail({ from, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, attachments: msg.attachments });
     return { delivered: true };
   } catch (err) {
     // Email failures must never break the primary flow (e.g. payment confirmation).

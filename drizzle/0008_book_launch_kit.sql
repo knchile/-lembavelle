@@ -1,0 +1,1 @@
+ALTER TABLE "books" ADD COLUMN "launch_kit_sent_at" timestamp with time zone;

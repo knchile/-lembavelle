@@ -17,7 +17,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BookFileUpload } from "@/components/forms/uploads";
 import { Alert, StatusBadge } from "@/components/ui/misc";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 
 const STATUS_HELP: Record<string, string> = {
   draft: "Private draft. Complete the details, upload your manuscript and submit for review.",
@@ -123,6 +123,21 @@ export default async function EditBookPage({ params, searchParams }: { params: P
           )}
         </div>
       </section>
+
+      {book.status === "published" && (
+        <section className="mb-10 border hairline bg-white p-6">
+          <p className="font-display text-xl text-forest">Share your book</p>
+          <p className="mb-4 text-sm text-ink-soft">
+            Ready-made posters for social media: a square post for Facebook and Instagram, and a tall story for WhatsApp Status and Instagram Stories.
+            Post them with your book&apos;s link: <Link href={`/books/${book.slug}`} className="break-all underline">lembavelle.com/books/{book.slug}</Link>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/api/posters/${book.id}/feed.png`} download className={buttonClass("secondary", "sm")}>Square post</a>
+            <a href={`/api/posters/${book.id}/story.png`} download className={buttonClass("secondary", "sm")}>Story</a>
+            <a href={`/api/posters/${book.id}/posters.pdf`} download className={buttonClass("secondary", "sm")}>Both as PDF</a>
+          </div>
+        </section>
+      )}
 
       <section className="mb-12 space-y-4">
         <h2 className="text-2xl text-forest">Manuscript & preview</h2>

@@ -11,6 +11,7 @@ import { audit } from "@/server/audit";
 import { assertUser, AuthError, type SessionUser } from "@/server/auth";
 import { requestWithdrawal, WithdrawalError } from "@/server/earnings";
 import { notifyAndEmail } from "@/server/notifications";
+import { queueLaunchKit } from "@/server/posters";
 import { missingBeforePublish, notifyFollowersOfRelease, publishBlockedMessage, uniqueBookSlug } from "@/server/books";
 import { getSettings } from "@/server/settings";
 import { isAllowedImageUrl } from "@/server/storage";
@@ -281,10 +282,16 @@ export async function publishApprovedBookAction(_: ActionState, fd: FormData): P
     .where(eq(schema.books.id, book.id));
   await audit({ actorId: user.id, action: "book.published_by_author", entityType: "book", entityId: book.id });
   await notifyFollowersOfRelease(book);
+  if (!book.publishedAt) queueLaunchKit(book.id);
   revalidatePath("/dashboard/books");
   revalidatePath(`/dashboard/books/${book.id}`);
   revalidatePath("/");
-  return { ok: true, message: "Your book is live in the store." };
+  return {
+    ok: true,
+    message: book.publishedAt
+      ? "Your book is live in the store."
+      : "Your book is live in the store. We're emailing you social media posters to share it.",
+  };
 }
 
 export async function unpublishOwnBookAction(fd: FormData) {

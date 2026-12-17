@@ -12,6 +12,7 @@ import {
   rejectPendingChangesAction,
   removeBookContentAction,
   republishBookAction,
+  sendLaunchKitAction,
   startReviewAction,
   toggleBookFlagAction,
   unpublishBookAction,
@@ -175,6 +176,32 @@ export default async function AdminBookPage({
                   Publish now
                 </SubmitButton>
                 {blocking && <p className="mt-2 text-sm text-danger">Fix the items marked ✗ first (use Edit book and Manuscript files below).</p>}
+              </ActionForm>
+            </Card>
+          )}
+          {book.status === "published" && (
+            <Card className="p-6">
+              <h2 className="mb-1 text-2xl text-forest">Launch posters</h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                {book.launchKitSentAt
+                  ? `Emailed to the author and to you on ${formatDateTime(book.launchKitSentAt)}.`
+                  : "Not emailed yet. Books published from now on get them automatically."}{" "}
+                Posters use the book&apos;s current cover, title, price and description.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+                <a className="text-forest underline" href={`/api/posters/${book.id}/feed.png`}>Square post (PNG)</a>
+                <a className="text-forest underline" href={`/api/posters/${book.id}/story.png`}>Story (PNG)</a>
+                <a className="text-forest underline" href={`/api/posters/${book.id}/posters.pdf`}>Both (PDF)</a>
+              </div>
+              <ActionForm action={sendLaunchKitAction} className="mt-4">
+                <input type="hidden" name="bookId" value={book.id} />
+                <SubmitButton
+                  variant="secondary"
+                  pendingLabel="Sending…"
+                  confirm={`Email the launch posters for "${book.title}" to the author and to the site contact address?`}
+                >
+                  {book.launchKitSentAt ? "Email posters again" : "Email posters to author"}
+                </SubmitButton>
               </ActionForm>
             </Card>
           )}
