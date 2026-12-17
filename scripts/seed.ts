@@ -3,6 +3,7 @@
  * It never creates books, users or orders. Safe to run repeatedly.
  */
 import { connect } from "./db";
+import { PRIVACY_POLICY, TERMS } from "./legal-pages";
 
 const CATEGORIES = [
   ["Fiction", "Novels and novellas that imagine other lives."],
@@ -71,46 +72,13 @@ You keep the majority of every sale. Each confirmed purchase is recorded in your
     slug: "terms",
     title: "Terms and Conditions",
     seo: "The terms that govern use of lembavelle.",
-    body: `*These terms are a starting template and must be reviewed by a qualified legal professional before launch.*
-
-## 1. Accounts
-You are responsible for the security of your account and for all activity under it. You must provide accurate information.
-
-## 2. Purchases
-Digital books are licensed to you for personal, non-commercial use. You may not redistribute, resell or share purchased files. Prices are shown in Zambian Kwacha (ZMW) unless stated otherwise.
-
-## 3. Authors
-Authors warrant that they own or control all rights in the works they publish and grant lembavelle. a non-exclusive licence to market, distribute and sell them. Commission rates are displayed in the author dashboard and may change with notice.
-
-## 4. Content
-We may remove content that infringes rights, is unlawful or breaches our content guidelines.
-
-## 5. Refunds
-Because digital content is delivered immediately, purchases are generally non-refundable except where required by law or where a file is defective.
-
-## 6. Liability
-The platform is provided "as is" to the extent permitted by law.
-
-## 7. Governing law
-These terms are governed by the laws of the Republic of Zambia.`,
+    body: TERMS,
   },
   {
     slug: "privacy",
     title: "Privacy Policy",
     seo: "How lembavelle. collects, uses and protects personal data.",
-    body: `*This policy is a starting template and must be reviewed for compliance with the Zambia Data Protection Act No. 3 of 2021 before launch.*
-
-## What we collect
-Account details (name, email, phone, country), purchase history, reading progress and payment references. We do not store mobile money PINs or card numbers; payments are processed by our payment partner, Lipila.
-
-## How we use it
-To provide your library, process payments, pay authors, prevent fraud and — with your consent — send newsletters.
-
-## Sharing
-We share the minimum data needed with service providers (payment processing, email delivery, file storage). Authors see aggregate sales but never your contact details.
-
-## Your rights
-You may request access to, correction of or deletion of your personal data by contacting us.`,
+    body: PRIVACY_POLICY,
   },
   {
     slug: "publishers",

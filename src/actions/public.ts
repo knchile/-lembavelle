@@ -45,7 +45,7 @@ export async function contactAction(_: ActionState, fd: FormData): Promise<Actio
     .object({
       name: z.string().trim().min(2, "Enter your name.").max(160),
       email: z.string().trim().email("Enter a valid email address."),
-      topic: z.enum(["general", "reader_support", "author_support", "publisher", "press"]),
+      topic: z.enum(["general", "reader_support", "author_support", "publisher", "press", "privacy"]),
       message: z.string().trim().min(10, "Please write a little more.").max(5000),
     })
     .safeParse(Object.fromEntries(fd));

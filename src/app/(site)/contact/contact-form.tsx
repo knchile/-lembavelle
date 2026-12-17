@@ -25,6 +25,7 @@ export function ContactForm({ topic }: { topic?: string }) {
               <option value="author_support">Author support</option>
               <option value="publisher">Publisher partnership</option>
               <option value="press">Press & media</option>
+              <option value="privacy">Privacy or data request</option>
             </Select>
           </Field>
           <Field label="Message" htmlFor="c-message" required error={s.fieldErrors?.message}>

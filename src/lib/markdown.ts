@@ -39,6 +39,31 @@ export function renderMarkdown(src: string): string {
   let para: string[] = [];
   let list: { type: "ul" | "ol"; items: string[] } | null = null;
   let quote: string[] = [];
+  let table: string[] = [];
+
+  const cells = (row: string) =>
+    row
+      .trim()
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((c) => c.trim());
+  const flushTable = () => {
+    if (!table.length) return;
+    const isSeparator = (r: string) => /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(r.trim());
+    if (table.length >= 2 && isSeparator(table[1])) {
+      const head = cells(table[0]);
+      const body = table.slice(2).map(cells);
+      out.push(
+        `<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body
+          .map((r) => `<tr>${head.map((_, i) => `<td>${inline(r[i] ?? "")}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table></div>`,
+      );
+    } else {
+      out.push(`<p>${inline(table.join(" "))}</p>`);
+    }
+    table = [];
+  };
 
   const flushPara = () => {
     if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`);
@@ -53,6 +78,7 @@ export function renderMarkdown(src: string): string {
     quote = [];
   };
   const flushAll = () => {
+    flushTable();
     flushPara();
     flushList();
     flushQuote();
@@ -64,6 +90,14 @@ export function renderMarkdown(src: string): string {
       flushAll();
       continue;
     }
+    if (line.trimStart().startsWith("|")) {
+      flushPara();
+      flushList();
+      flushQuote();
+      table.push(line);
+      continue;
+    }
+    flushTable();
     const h = /^(#{2,4})\s+(.*)$/.exec(line);
     if (h) {
       flushAll();

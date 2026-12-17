@@ -43,6 +43,13 @@
       "when": 1796842585623,
       "tag": "0005_new_books_read_online_only",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797535641367,
+      "tag": "0006_legal_pages",
+      "breakpoints": true
     }
   ]
 }

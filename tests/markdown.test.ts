@@ -31,3 +31,17 @@ describe("renderMarkdown", () => {
     expect(renderMarkdown("[site](https://example.com)")).toContain('href="https://example.com"');
   });
 });
+
+describe("renderMarkdown tables", () => {
+  it("renders a pipe table with escaped cells", () => {
+    const html = renderMarkdown("| A | B |\n|---|---|\n| one | <b>two</b> |\n| **x** |");
+    expect(html).toContain("<table>");
+    expect(html).toContain("<th>A</th><th>B</th>");
+    expect(html).toContain("<td>one</td><td>&lt;b&gt;two&lt;/b&gt;</td>");
+    expect(html).toContain("<td><strong>x</strong></td><td></td>");
+  });
+
+  it("treats pipe lines without a separator as text", () => {
+    expect(renderMarkdown("| not a table |")).toBe("<p>| not a table |</p>");
+  });
+});

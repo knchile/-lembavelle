@@ -156,6 +156,27 @@
     width: 100%;
     height: auto;
   }
+  .prose-lv .table-wrap {
+    overflow-x: auto;
+  }
+  .prose-lv table {
+    width: 100%;
+    min-width: 28rem;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  .prose-lv th {
+    border-bottom: 1px solid rgb(20 39 31 / 0.25);
+    padding: 0.6rem 1rem 0.6rem 0;
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-forest);
+  }
+  .prose-lv td {
+    border-bottom: 1px solid rgb(20 39 31 / 0.1);
+    padding: 0.6rem 1rem 0.6rem 0;
+    vertical-align: top;
+  }
   .prose-lv hr {
     border-color: rgb(20 39 31 / 0.12);
   }
