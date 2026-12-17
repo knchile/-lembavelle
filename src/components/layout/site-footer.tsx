@@ -73,7 +73,7 @@ export async function SiteFooter() {
       </div>
       <div className="border-t border-ivory/10">
         <div className="container-page flex flex-col gap-2 py-6 text-xs text-ivory/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} lembavelle. All rights reserved.</p>
+          <p>© {year} Lembavelle, a product of Ntangi Technologies. All rights reserved.</p>
           <p>Made in Zambia · Payments secured by Lipila</p>
         </div>
       </div>

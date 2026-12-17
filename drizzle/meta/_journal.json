@@ -50,6 +50,13 @@
       "when": 1797535641367,
       "tag": "0006_legal_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797536017301,
+      "tag": "0007_legal_company_details",
+      "breakpoints": true
     }
   ]
 }

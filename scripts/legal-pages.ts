@@ -7,11 +7,11 @@
 
 export const PRIVACY_POLICY = `Effective date: 17 December 2026
 
-This Privacy Policy explains how Lembavelle ("Lembavelle", "we", "us") collects, uses, shares and protects personal data when you use www.lembavelle.com (the "Platform"), whether you are a reader, an author or simply browsing. We process personal data in accordance with the Data Protection Act No. 3 of 2021 of the Republic of Zambia and treat it with the care we would want for our own.
+This Privacy Policy explains how Ntangi Technologies, which owns and operates Lembavelle ("Lembavelle", "we", "us"), collects, uses, shares and protects personal data when you use www.lembavelle.com (the "Platform"), whether you are a reader, an author or simply browsing. We process personal data in accordance with the Data Protection Act No. 3 of 2021 of the Republic of Zambia and treat it with the care we would want for our own.
 
 ## 1. Who is responsible for your data
 
-Lembavelle is the data controller for the personal data described in this policy. You can reach us about anything in this policy through our [contact page](/contact?topic=privacy) by choosing **Privacy or data request**.
+Ntangi Technologies, Lusaka, Zambia, is the data controller for the personal data described in this policy. You can reach us about anything in this policy through our [contact page](/contact?topic=privacy) by choosing **Privacy or data request**.
 
 ## 2. The personal data we collect
 
@@ -110,11 +110,13 @@ We may update this policy when our services or the law change. We will post the 
 
 ## 12. Contact us
 
+Ntangi Technologies (operator of Lembavelle), Lusaka, Zambia.
+
 Questions, requests or complaints about privacy: use our [contact page](/contact?topic=privacy) and choose **Privacy or data request**.`;
 
 export const TERMS = `Effective date: 17 December 2026
 
-These Terms and Conditions ("Terms") govern your use of www.lembavelle.com (the "Platform"), operated by Lembavelle ("Lembavelle", "we", "us"). By creating an account, buying a book or publishing on the Platform you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, please do not use the Platform.
+These Terms and Conditions ("Terms") govern your use of www.lembavelle.com (the "Platform"), operated by Ntangi Technologies of Lusaka, Zambia ("Lembavelle", "we", "us"). By creating an account, buying a book or publishing on the Platform you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, please do not use the Platform.
 
 ## 1. Accounts
 
@@ -180,7 +182,7 @@ Reviews must be honest, relate to the book, and follow the content rules above. 
 
 ## 8. Our rights
 
-The Lembavelle name, logo, website design and software belong to Lembavelle. You may not copy them or use them without our written permission.
+The Lembavelle name, logo, website design and software belong to Ntangi Technologies. You may not copy them or use them without our written permission.
 
 ## 9. Availability and liability
 
@@ -197,5 +199,7 @@ We may update these Terms when our services or the law change. We will post the 
 These Terms are governed by the laws of the Republic of Zambia. If you have a complaint, please contact us first so that we can try to resolve it. Any dispute that cannot be resolved this way will be dealt with by the courts of Zambia.
 
 ## 12. Contact us
+
+Ntangi Technologies (operator of Lembavelle), Lusaka, Zambia.
 
 Questions about these Terms: use our [contact page](/contact).`;
