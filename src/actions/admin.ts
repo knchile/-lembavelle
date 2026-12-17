@@ -165,6 +165,19 @@ export async function republishBookAction(_: ActionState, fd: FormData): Promise
       .set({ status: "published", publishedAt: book.publishedAt ?? new Date(), updatedAt: new Date() })
       .where(eq(schema.books.id, book.id));
     await audit({ actorId: u.id, action: "book.published_by_admin", entityType: "book", entityId: book.id });
+    if (!book.publishedAt) {
+      // First time live (approved earlier with "Approve only"): tell the author and their followers.
+      await notifyAndEmail([
+        {
+          userId: book.authorId,
+          type: "author.book_approved",
+          title: `"${book.title}" is now live`,
+          body: "Congratulations — your book is now on sale in the lembavelle. bookstore.",
+          href: `/books/${book.slug}`,
+        },
+      ]);
+      await notifyFollowersOfRelease(book);
+    }
     revalidateStore(book.slug);
     revalidatePath(`/admin/books/${book.id}`);
     return { ok: true, message: "Published." };

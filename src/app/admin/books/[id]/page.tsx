@@ -84,6 +84,15 @@ export default async function AdminBookPage({
     return f ? { id: f.id, name: f.originalName, size: f.sizeBytes, pending: f.pending } : null;
   };
   const hasManuscript = files.some((f) => (f.kind === "pdf" || f.kind === "epub") && !f.pending);
+  const canPublish = inReview || book.status === "approved" || book.status === "unpublished";
+  const checklist = [
+    { label: "Category chosen", ok: Boolean(book.categoryId), required: true, fix: "choose one under Edit book" },
+    { label: "PDF or EPUB uploaded", ok: hasManuscript, required: true, fix: "upload under Manuscript files" },
+    { label: "Real cover uploaded", ok: Boolean(book.coverUrl), required: false, fix: "a placeholder cover will show" },
+    { label: "Price set", ok: (book.promoPriceMinor ?? book.priceMinor) > 0, required: false, fix: "the book will be free" },
+    { label: "Description added", ok: book.description.trim().length >= 80, required: false, fix: "short or missing" },
+  ];
+  const blocking = checklist.some((c) => c.required && !c.ok);
 
   return (
     <>
@@ -136,6 +145,39 @@ export default async function AdminBookPage({
         </div>
 
         <div className="min-w-0 space-y-8">
+          {canPublish && (
+            <Card className="border-2 border-forest/60 p-6">
+              <h2 className="mb-1 text-2xl text-forest">Ready to go live?</h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                Once you&apos;ve reviewed this book, publish it here. It appears in the store for sale straight away and the author is notified.
+              </p>
+              <ul className="mb-5 grid gap-1.5 text-sm sm:grid-cols-2">
+                {checklist.map((c) => (
+                  <li key={c.label} className="flex items-start gap-2">
+                    <span aria-hidden className={c.ok ? "text-success" : c.required ? "text-danger" : "text-warning"}>{c.ok ? "✓" : c.required ? "✗" : "!"}</span>
+                    <span className={c.ok ? "" : c.required ? "text-danger" : "text-ink-soft"}>
+                      {c.label}
+                      {!c.ok && <span className="text-ink-soft"> — {c.fix}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <ActionForm action={inReview ? approveBookAction : republishBookAction}>
+                <input type="hidden" name="bookId" value={book.id} />
+                {inReview && <input type="hidden" name="note" value={book.adminNotes ?? ""} />}
+                <SubmitButton
+                  name="publish"
+                  value="1"
+                  disabled={blocking}
+                  pendingLabel="Publishing…"
+                  confirm={`Publish "${book.title}" now? It will be on sale in the store immediately.`}
+                >
+                  Publish now
+                </SubmitButton>
+                {blocking && <p className="mt-2 text-sm text-danger">Fix the items marked ✗ first (use Edit book and Manuscript files below).</p>}
+              </ActionForm>
+            </Card>
+          )}
           {created && (
             <Alert tone="success">
               Book created for {author.fullName}. Upload the cover (under the placeholder on the left) and the PDF below, add the description and check the category under Edit book,
