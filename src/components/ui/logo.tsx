@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  */
 export function Logo({ className, tone = "forest", tagline = false }: { className?: string; tone?: "forest" | "ivory"; tagline?: boolean }) {
   return (
-    <Link href="/" className={cn("group inline-flex flex-col leading-none", className)} aria-label="Lembavelle home">
+    <Link href="/" className={cn("group inline-flex shrink-0 flex-col leading-none", className)} aria-label="Lembavelle home">
       <Image
         src={tone === "ivory" ? "/brand/logo-horizontal-light.png" : "/brand/logo-horizontal.png"}
         alt="Lembavelle"

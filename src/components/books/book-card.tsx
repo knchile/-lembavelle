@@ -35,24 +35,24 @@ export function Price({ priceMinor, promoPriceMinor, currency, className }: { pr
 
 export function BookCard({ book, variant = "default", showActions = true }: { book: BookCardData; variant?: "default" | "detailed"; showActions?: boolean }) {
   return (
-    <article className="group flex flex-col">
+    <article className="group flex min-w-0 flex-col">
       <Link href={`/books/${book.slug}`} className="block transition-transform duration-500 group-hover:-translate-y-1">
         <BookCover title={book.title} author={book.authorName} coverUrl={book.coverUrl} />
       </Link>
       <div className="mt-4 flex flex-1 flex-col">
         {(book.genre || book.categoryName) && <p className="eyebrow mb-1.5 text-[10px]">{book.genre || book.categoryName}</p>}
-        <h3 className="font-display text-xl leading-snug text-charcoal">
+        <h3 className="line-clamp-2 font-display text-xl leading-snug text-charcoal">
           <Link href={`/books/${book.slug}`} className="hover:text-forest">
             {book.title}
           </Link>
         </h3>
-        <p className="mt-0.5 text-sm text-ink-soft">{book.authorName}</p>
+        <p className="mt-0.5 truncate text-sm text-ink-soft">{book.authorName}</p>
         {book.ratingCount > 0 && (
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-soft">
             <Stars value={book.ratingAverage / 100} size={12} /> ({book.ratingCount})
           </div>
         )}
-        {variant === "detailed" && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{truncate(book.description.replace(/[#*_>]/g, ""), 120)}</p>}
+        {variant === "detailed" && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-soft">{truncate(book.description.replace(/[#*_>]/g, ""), 120)}</p>}
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <Price priceMinor={book.priceMinor} promoPriceMinor={book.promoPriceMinor} currency={book.currency} className="text-sm" />
           {showActions && (

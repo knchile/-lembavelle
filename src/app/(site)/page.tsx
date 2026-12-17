@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState, SectionHeading } from "@/components/ui/misc";
-import { BookCard, BookGrid, Price } from "@/components/books/book-card";
+import { BookGrid, Price } from "@/components/books/book-card";
 import { BookCover } from "@/components/books/book-cover";
 import { AddToCartButton } from "@/components/books/add-to-cart-button";
 import { ArticleCard, AuthorCard } from "@/components/layout/cards";
@@ -128,32 +128,32 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           }
         />
         {spotlight ? (
-          <div className="grid gap-12 lg:grid-cols-12">
-            <div className="grid gap-8 border hairline bg-white p-6 sm:grid-cols-[200px_1fr] sm:p-8 lg:col-span-5 lg:grid-cols-1 xl:grid-cols-[200px_1fr]">
-              <Link href={`/books/${spotlight.slug}`} className="mx-auto block w-44 sm:w-full">
-                <BookCover title={spotlight.title} author={spotlight.authorName} coverUrl={spotlight.coverUrl} />
+          <div className="space-y-14">
+            <article className="grid items-center gap-8 border hairline bg-white p-6 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-8 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 lg:p-10">
+              <Link href={`/books/${spotlight.slug}`} className="mx-auto block w-40 sm:w-full">
+                <BookCover title={spotlight.title} author={spotlight.authorName} coverUrl={spotlight.coverUrl} sizes="200px" />
               </Link>
-              <div className="flex flex-col">
-                <p className="eyebrow">{spotlight.genre || spotlight.categoryName}</p>
-                <h3 className="mt-2 font-display text-3xl leading-tight text-forest">{spotlight.title}</h3>
+              <div className="min-w-0">
+                <p className="eyebrow">
+                  Spotlight{(spotlight.genre || spotlight.categoryName) && <> · {spotlight.genre || spotlight.categoryName}</>}
+                </p>
+                <h3 className="mt-2 line-clamp-2 font-display text-3xl leading-tight text-forest md:text-4xl">{spotlight.title}</h3>
                 <p className="mt-1 text-sm text-ink-soft">by {spotlight.authorName}</p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-soft">{truncate(spotlight.description.replace(/[#*_>]/g, ""), 260)}</p>
-                <div className="mt-auto pt-6">
-                  <Price priceMinor={spotlight.priceMinor} promoPriceMinor={spotlight.promoPriceMinor} currency={spotlight.currency} className="text-lg" />
-                  <div className="mt-4 flex gap-3">
-                    <ButtonLink href={`/books/${spotlight.slug}`} variant="secondary" className="flex-1">
-                      View Book
+                <p className="mt-4 line-clamp-4 max-w-2xl text-sm leading-relaxed text-ink-soft md:text-base">
+                  {truncate(spotlight.description.replace(/[#*_>]/g, ""), 420)}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <Price priceMinor={spotlight.priceMinor} promoPriceMinor={spotlight.promoPriceMinor} currency={spotlight.currency} className="text-xl" />
+                  <div className="flex flex-wrap gap-3">
+                    <ButtonLink href={`/books/${spotlight.slug}`} variant="secondary">
+                      View book
                     </ButtonLink>
-                    <AddToCartButton bookId={spotlight.id} className="flex-1" />
+                    <AddToCartButton bookId={spotlight.id} />
                   </div>
                 </div>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:col-span-7">
-              {featured.slice(1, 7).map((b) => (
-                <BookCard key={b.id} book={b} variant="detailed" />
-              ))}
-            </div>
+            </article>
+            {featured.length > 1 && <BookGrid books={featured.slice(1, 7)} variant="detailed" className="sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" />}
           </div>
         ) : recent.length ? (
           <BookGrid books={recent.slice(0, 5)} variant="detailed" />
