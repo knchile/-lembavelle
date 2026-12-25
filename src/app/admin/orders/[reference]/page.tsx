@@ -28,7 +28,9 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ref
 
   return (
     <>
-      <PageHeader title={`Order ${order.reference}`} description={<span className="flex items-center gap-2"><StatusBadge status={order.status} /> created {formatDateTime(order.createdAt)}{order.paidAt && ` · paid ${formatDateTime(order.paidAt)}`}</span>} />
+      <PageHeader title={`Order ${order.reference}`} description={<span className="flex items-center gap-2"><StatusBadge status={order.status} /> created {formatDateTime(order.createdAt)}{order.paidAt && ` · paid ${formatDateTime(order.paidAt)}`}</span>}
+        actions={order.status === "paid" ? <a href={`/api/orders/${order.reference}/receipt`} download className="text-sm text-forest underline">Download receipt (PDF)</a> : undefined}
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6 text-sm">
           <h2 className="mb-3 text-xl text-forest">Customer</h2>

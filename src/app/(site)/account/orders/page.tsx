@@ -56,6 +56,11 @@ export default async function OrdersPage() {
                   <StatusBadge status={o.status} />
                 </td>
                 <td>
+                  {o.status === "paid" && (
+                    <a href={`/api/orders/${o.reference}/receipt`} download className="whitespace-nowrap text-forest underline">
+                      Receipt (PDF)
+                    </a>
+                  )}
                   {o.userId === user.id && o.status !== "paid" && (
                     <Link href={`/checkout/${o.reference}`} className="text-forest underline">
                       {o.status === "failed" ? "Retry" : "View"}

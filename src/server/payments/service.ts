@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
 import { audit } from "../audit";
 import { renderEmail, sendEmail } from "../email";
+import { buildOrderReceipt } from "../receipt";
 import { downloadLinkUrl, linkNote } from "../download-links";
 import { emailNotifications, notify, type NotificationInput } from "../notifications";
 import { getSettings } from "../settings";
@@ -402,7 +403,7 @@ async function markPaymentFailed(paymentId: string, message: string) {
 export async function fulfilPayment(paymentId: string) {
   const settings = await getSettings();
   const pendingNotifications: NotificationInput[] = [];
-  type Receipt = { email: string; name: string; reference: string; total: string; titles: string[]; digitalBookIds: string[] };
+  type Receipt = { orderId: string; email: string; name: string; reference: string; total: string; titles: string[]; digitalBookIds: string[] };
   const receiptBox: { value: Receipt | null } = { value: null };
 
   await db.transaction(async (tx) => {
@@ -537,6 +538,7 @@ export async function fulfilPayment(paymentId: string) {
       details: { reference: order.reference, paymentId: payment.id, totalMinor: order.totalMinor },
     });
     receiptBox.value = {
+      orderId: order.id,
       email: order.customerEmail,
       name: order.customerName,
       reference: order.reference,
@@ -571,14 +573,21 @@ export async function fulfilPayment(paymentId: string) {
         .set({ linkSentAt: new Date() })
         .where(inArray(schema.readerLibraries.id, downloads.map((d) => d.entryId)));
     }
+    // The PDF receipt is a nice-to-have: never let it block the confirmation.
+    const receipt = await buildOrderReceipt(r.orderId).catch((err) => {
+      console.error("[receipt] could not build PDF", err);
+      return null;
+    });
     await sendEmail({
       to: r.email,
-      subject: `Your lembavelle. receipt — ${r.reference}`,
+      subject: `Your Lembavelle receipt — ${r.reference}`,
+      attachments: receipt ? [{ filename: receipt.filename, content: receipt.pdf, contentType: "application/pdf" }] : undefined,
       html: renderEmail({
         heading: `Thank you, ${r.name.split(" ")[0]}.`,
         paragraphs: [
           `Your payment of ${r.total} for order ${r.reference} has been confirmed.`,
           `Titles: ${r.titles.join(", ")}.`,
+          ...(receipt ? ["Your receipt is attached as a PDF."] : []),
           downloads.length
             ? "Your books are ready. Tap below to download, or sign in with this email address to read online."
             : "Sign in (or create an account) with this email address to read your books online.",

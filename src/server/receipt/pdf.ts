@@ -220,6 +220,7 @@ export async function renderReceiptPdf(r: ReceiptData): Promise<Uint8Array> {
   page.drawLine({ start: { x: M, y: 80 }, end: { x: W - M, y: 80 }, thickness: 0.6, color: C.line });
   text("This receipt confirms that payment for the order above was received in full. Please keep it for your records.", M, 64, 8, sans, C.soft);
   text(`Questions? ${r.contactEmail}   •   ${r.siteUrl.replace(/^https?:\/\//, "")}`, M, 50, 8, sans, C.soft);
+  text("Lembavelle is a product of Ntangi Technologies, Lusaka, Zambia.", M, 36, 8, sans, C.soft);
   page.drawRectangle({ x: 0, y: 0, width: W, height: 6, color: C.gold });
 
   return doc.save();
