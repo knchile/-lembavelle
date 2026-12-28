@@ -10,8 +10,9 @@ import {
   verifyUserEmailAction,
 } from "@/actions/admin";
 import { authorOverview, authorSales } from "@/server/author-stats";
-import { getAuthorBalances } from "@/server/earnings";
+import { getAuthorBalances, owedMinor } from "@/server/earnings";
 import { PageHeader } from "@/components/layout/dashboard-shell";
+import { RecordPayoutForm } from "@/components/admin/record-payout-form";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -93,6 +94,26 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
             <StatCard label="Total earned" value={formatMoney(balances.totalEarnedMinor)} hint={`${formatMoney(balances.pendingMinor)} on hold`} />
             <StatCard label="Available" value={formatMoney(balances.availableMinor)} hint={`${formatMoney(balances.withdrawnMinor)} paid · ${formatMoney(balances.inFlightMinor)} in progress`} />
           </div>
+          <Card className="mt-6 p-6">
+            <h3 className="mb-1 text-xl text-forest">Record a payout you&apos;ve already made</h3>
+            <p className="mb-4 text-sm text-ink-soft">
+              Paid this author directly (mobile money, bank or cash) without a withdrawal request? Record it here so their
+              balance goes down and they can see it. Currently owed: <strong className="text-ink">{formatMoney(owedMinor(balances))}</strong>
+              {Math.min(balances.pendingMinor, owedMinor(balances)) > 0 && (
+                <> (of which {formatMoney(Math.min(balances.pendingMinor, owedMinor(balances)))} is still in the 7-day hold — you can pay it early)</>
+              )}.
+            </p>
+            {owedMinor(balances) > 0 ? (
+              <RecordPayoutForm
+                authorId={user.id}
+                defaultAmount={(owedMinor(balances) / 100).toFixed(2)}
+                defaultMethod={profile?.payoutMethod === "bank" ? "bank" : "mobile_money"}
+                today={new Date().toISOString().slice(0, 10)}
+              />
+            ) : (
+              <p className="text-sm text-ink-soft">Nothing is owed to this author right now.</p>
+            )}
+          </Card>
           {user.status === "active" && (
             <Card className="mt-6 p-6">
               <h3 className="mb-1 text-xl text-forest">Add a book for this author</h3>
@@ -156,7 +177,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
           )}
           {withdrawals.length > 0 && (
             <Table className="mt-6">
-              <thead><tr><th>Requested</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead>
+              <thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead>
               <tbody>
                 {withdrawals.map((w) => (
                   <tr key={w.id}>

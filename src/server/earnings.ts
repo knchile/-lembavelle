@@ -73,6 +73,61 @@ export async function requestWithdrawal(opts: {
   });
 }
 
+/** Everything earned that hasn't been paid out or requested yet, including earnings still on hold. */
+export function owedMinor(b: Balances) {
+  return Math.max(0, b.totalEarnedMinor - b.withdrawnMinor - b.inFlightMinor);
+}
+
+/**
+ * Record a payout an administrator already made outside the system (e.g. a
+ * mobile-money transfer), so the author's balance reflects it. Stored as a
+ * withdrawal that is already "paid". It can cover earnings still in the
+ * holding period (the admin chose to pay early), but never more than the
+ * author has earned and not yet been paid.
+ */
+export async function recordManualPayout(opts: {
+  authorId: string;
+  amountMinor: number;
+  payoutMethod: "mobile_money" | "bank" | "other";
+  network?: string;
+  reference: string;
+  paidAt: Date;
+  note?: string;
+  adminId: string;
+}) {
+  return db.transaction(async (tx) => {
+    // Same per-author lock as requestWithdrawal, so the two can't race.
+    await tx.execute(sql`SELECT id FROM users WHERE id = ${opts.authorId} FOR UPDATE`);
+    await tx.execute(sql`SELECT user_id FROM author_profiles WHERE user_id = ${opts.authorId} FOR UPDATE`);
+    const balances = await getAuthorBalances(opts.authorId, tx);
+    const owed = owedMinor(balances);
+    if (opts.amountMinor <= 0) throw new WithdrawalError("Enter an amount greater than zero.");
+    if (opts.amountMinor > owed) {
+      throw new WithdrawalError(`That's more than this author is owed. The most you can record is K${(owed / 100).toFixed(2)}.`);
+    }
+    const details: Record<string, string> = { recordedBy: "admin" };
+    if (opts.network) details.network = opts.network;
+    if (opts.note) details.note = opts.note;
+    const [row] = await tx
+      .insert(schema.withdrawalRequests)
+      .values({
+        authorId: opts.authorId,
+        currency: "ZMW",
+        amountMinor: opts.amountMinor,
+        payoutMethod: opts.payoutMethod,
+        payoutDetails: details,
+        status: "paid",
+        adminNote: opts.note || "Payout made directly by Lembavelle (no request).",
+        payoutReference: opts.reference,
+        processedBy: opts.adminId,
+        processedAt: opts.paidAt,
+        createdAt: opts.paidAt,
+      })
+      .returning();
+    return row;
+  });
+}
+
 export async function platformTotals() {
   const [r] = await db
     .select({

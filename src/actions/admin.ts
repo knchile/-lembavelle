@@ -6,9 +6,10 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import type { Role } from "@/db/schema";
 import { fail, type ActionState, zodErrors } from "@/lib/action";
-import { parseMoneyToMinor } from "@/lib/money";
+import { formatMoney, parseMoneyToMinor } from "@/lib/money";
 import { slugify } from "@/lib/utils";
 import { audit } from "@/server/audit";
+import { recordManualPayout, WithdrawalError } from "@/server/earnings";
 import {
   ADMIN_ROLES,
   assertUser,
@@ -526,6 +527,72 @@ export async function toggleFeaturedAuthorAction(fd: FormData) {
 // ---------------------------------------------------------------------------
 // Finance
 // ---------------------------------------------------------------------------
+
+const manualPayoutSchema = z.object({
+  authorId: uuid,
+  amount: z.string().trim().min(1, "Enter the amount you paid."),
+  payoutMethod: z.enum(["mobile_money", "bank", "other"]),
+  network: z.string().trim().max(32).optional(),
+  reference: z.string().trim().min(3, "Enter the transaction reference from your payment.").max(128),
+  paidOn: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date you paid.")
+    .refine((d) => !Number.isNaN(Date.parse(d)) && Date.parse(d) <= Date.now(), "The date can't be in the future."),
+  note: z.string().trim().max(500).optional(),
+});
+
+/** Record a payout already sent to an author outside the withdrawal-request flow. */
+export async function recordManualPayoutAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const parsed = manualPayoutSchema.safeParse(Object.fromEntries(fd));
+    if (!parsed.success) return fail("Please check the form.", fd, zodErrors(parsed.error));
+    const d = parsed.data;
+    const amountMinor = parseMoneyToMinor(d.amount);
+    if (!amountMinor || amountMinor <= 0) return fail("Enter a valid amount.", fd, { amount: "Enter a valid amount, e.g. 120 or 120.50." });
+    const [author] = await db
+      .select({ id: schema.users.id, role: schema.users.role })
+      .from(schema.users)
+      .where(eq(schema.users.id, d.authorId));
+    if (!author || author.role !== "author") return fail("Author not found.");
+    let row;
+    try {
+      row = await recordManualPayout({
+        authorId: author.id,
+        amountMinor,
+        payoutMethod: d.payoutMethod,
+        network: d.payoutMethod === "mobile_money" ? d.network || undefined : undefined,
+        reference: d.reference,
+        // Midday Lusaka time on the chosen date, so the date never shifts across time zones.
+        paidAt: new Date(`${d.paidOn}T12:00:00+02:00`),
+        note: d.note || undefined,
+        adminId: u.id,
+      });
+    } catch (e) {
+      if (e instanceof WithdrawalError) return fail(e.message, fd, { amount: e.message });
+      throw e;
+    }
+    await audit({
+      actorId: u.id,
+      action: "withdrawal.recorded_manual",
+      entityType: "withdrawal",
+      entityId: row.id,
+      details: { authorId: author.id, amountMinor, reference: d.reference, paidOn: d.paidOn },
+    });
+    await notifyAndEmail([
+      {
+        userId: author.id,
+        type: "author.withdrawal_paid",
+        title: `Payout of ${formatMoney(amountMinor)} sent`,
+        body: `Lembavelle sent you ${formatMoney(amountMinor)} on ${d.paidOn}. Reference: ${d.reference}. It's now shown under Withdrawals in your earnings.`,
+        href: "/dashboard/earnings",
+      },
+    ]);
+    revalidatePath(`/admin/users/${author.id}`);
+    revalidatePath("/admin/withdrawals");
+    return { ok: true, message: `Payout of ${formatMoney(amountMinor)} recorded. The author has been notified.` };
+  });
+}
 
 export async function processWithdrawalAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return guarded(async (u) => {

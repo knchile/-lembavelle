@@ -79,6 +79,14 @@ Changes to a live book's content are shown as a diff of live versus proposed val
 
 Rejecting returns the amount to the author's balance.
 
+**Paid an author directly, without a request?** Open the author under Admin → Users and use **Record a payout you've already made**. Enter:
+- the amount
+- the date
+- the method
+- the transaction reference
+
+The payout is deducted from the author's balance and shows in their earnings history, and they're notified. You can include earnings still in the 7-day hold if you paid early. You can never record more than the author is owed.
+
 ### Payments
 
 - A payment stuck in *pending* or *unknown* can be re-checked with **Re-check**. The cron job also does this automatically.

@@ -63,7 +63,13 @@ export default async function EarningsPage() {
                 <tr key={w.id}>
                   <td>{formatDate(w.createdAt)}</td>
                   <td className="font-medium">{formatMoney(w.amountMinor, w.currency)}</td>
-                  <td>{w.payoutMethod === "bank" ? "Bank" : `Mobile money (${w.payoutDetails.network ?? ""})`}</td>
+                  <td>
+                    {w.payoutMethod === "bank"
+                      ? "Bank"
+                      : w.payoutMethod === "other"
+                        ? "Cash or other"
+                        : `Mobile money${w.payoutDetails.network ? ` (${w.payoutDetails.network})` : ""}`}
+                  </td>
                   <td>
                     <StatusBadge status={w.status} />
                   </td>
