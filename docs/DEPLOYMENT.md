@@ -121,4 +121,5 @@ Work through [TESTING_CHECKLIST.md](TESTING_CHECKLIST.md) against the production
 - Vercel → Logs: look for `[email]`, `Lipila` and `payment.*` errors.
 - Admin → Payments: there should be no payments stuck in *pending* or *unknown* for longer than a few hours.
 - Admin → Audit log: review it weekly.
-- Optional free uptime monitoring (e.g. UptimeRobot) on `/` and `/api/cron/reconcile`. The cron endpoint returns 401 without the secret, which confirms it is reachable.
+- **Outage alerts (built in):** when any page, action or API route fails on the server in production, the owner gets an email. The email goes to `ALERT_EMAIL`, or to `SMTP_USER` if that isn't set. There's at most one email per kind of failure every 15 minutes, and sending it never touches the database. The hourly cron also hits the database, so a database outage is reported within an hour even with no visitors.
+- **Uptime monitor (free):** point UptimeRobot, or a similar service, at `/api/health` every 5 minutes. It doesn't touch the database, so it costs nothing on Neon. It catches the whole site being unreachable, such as a Vercel, domain or DNS problem. `/api/health?db=1` also checks the database, but it wakes Neon each time, so poll it no more often than hourly, if at all.
