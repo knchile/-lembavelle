@@ -83,7 +83,7 @@ Create SMTP credentials and set the `SMTP_*` variables and `EMAIL_FROM`. Add the
    - `CRON_SECRET`
    - `LIPILA_ENVIRONMENT=production` once you are ready to take real money. Use separate sandbox values for *Preview*.
 3. Deploy, then add the domains `www.lembavelle.com` and `lembavelle.com` (redirect the apex domain to `www`).
-4. **Cron**: `vercel.json` schedules `/api/cron/reconcile` every 10 minutes. The Hobby plan only allows **daily** crons. On Hobby, use a free external scheduler such as cron-job.org instead, calling the endpoint with the `Authorization: Bearer <CRON_SECRET>` header.
+4. **Cron**: `vercel.json` schedules `/api/cron/reconcile` hourly. It is only a backstop, since webhooks and the checkout status page confirm payments straight away. Running it more often keeps a free Neon database awake around the clock and uses up its monthly compute quota. The Hobby plan only allows **daily** crons. On Hobby, use a free external scheduler such as cron-job.org instead, calling the endpoint with the `Authorization: Bearer <CRON_SECRET>` header.
 
 ### 6. Lipila
 
