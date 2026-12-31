@@ -105,3 +105,16 @@ The payout is deducted from the author's balance and shows in their earnings his
 - Remove or downgrade staff accounts as soon as someone leaves.
 - Review the audit log weekly.
 - Rotate `LIPILA_API_KEY`, storage keys and SMTP passwords if anyone with access leaves.
+
+### Two-step sign-in and buyer watermarks
+
+**Two-step sign-in**
+- Staff accounts (admin, super admin and editor) must enter a 6-digit code emailed after their password. Codes expire after 10 minutes and allow 5 attempts.
+- Authors and readers can turn it on under **Account settings → Two-step sign-in**.
+- **Emergency switch:** if email delivery breaks and staff are locked out, set `TWO_FACTOR_DISABLED=true` in Vercel and redeploy. Remove it once email works again.
+
+**Buyer watermarks**
+- The online reader overlays a faint, repeating "Licensed to [buyer name · masked phone or email]" on every page, with a footer line.
+- When an author allows downloads, each downloaded PDF is stamped with the same mark: a footer on every page plus a faint diagonal line. The stamped copy is stored per buyer under `stamped/`.
+- EPUB downloads are not stamped.
+- Watermarks deter sharing and help trace leaks to an account. They do not make copying impossible.

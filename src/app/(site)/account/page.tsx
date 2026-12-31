@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { requireUser } from "@/server/auth";
-import { AccountForm, PasswordForm } from "./account-forms";
+import { isStaffRole, requireUser } from "@/server/auth";
+import { AccountForm, PasswordForm, TwoFactorToggle } from "./account-forms";
 
 export const metadata: Metadata = { title: "Account settings", robots: { index: false } };
 
@@ -23,6 +23,10 @@ export default async function AccountPage() {
       <section className="mt-8 border hairline bg-white p-6 sm:p-8">
         <h2 className="mb-5 text-2xl text-forest">Password</h2>
         <PasswordForm />
+      </section>
+      <section className="mt-8 border hairline bg-white p-6 sm:p-8">
+        <h2 className="mb-5 text-2xl text-forest">Two-step sign-in</h2>
+        <TwoFactorToggle enabled={user.twoFactorEnabled || isStaffRole(user.role)} locked={isStaffRole(user.role)} />
       </section>
     </div>
   );

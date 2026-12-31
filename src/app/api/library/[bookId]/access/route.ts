@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getCurrentUser } from "@/server/auth";
 import { getEntitlement } from "@/server/library";
 import { signedPrivateUrl } from "@/server/storage";
+import { watermarkText } from "@/server/watermark";
 import { rateLimit } from "@/server/rate-limit";
 
 /**
@@ -35,5 +36,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ bookId: 
     filename: file.originalName,
     contentType: file.mimeType,
   });
-  return NextResponse.json({ url, format: file.kind }, { headers: { "cache-control": "private, no-store" } });
+  return NextResponse.json({ url, format: file.kind, watermark: watermarkText(user) }, { headers: { "cache-control": "private, no-store" } });
 }

@@ -22,6 +22,7 @@ import {
 import { mergeGuestCart } from "@/server/cart";
 import { renderEmail, sendEmail } from "@/server/email";
 import { rateLimit } from "@/server/rate-limit";
+import { pendingTwoFactor, requiresTwoFactor, startTwoFactor, verifyTwoFactorCode } from "@/server/two-factor";
 
 const passwordSchema = z
   .string()
@@ -183,11 +184,65 @@ export async function signInAction(_: ActionState, fd: FormData): Promise<Action
   if (!user || !ok) return fail("Incorrect email or password.", fd);
   if (user.status === "suspended") return fail("This account has been suspended. Please contact support.", fd);
 
-  await createSession(user.id, { ip, userAgent: await userAgent() });
-  await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, user.id));
-  await mergeGuestCart(user.id);
   const fallback = user.role === "author" ? "/dashboard" : isStaffRole(user.role) ? "/admin" : "/library";
-  return { ok: true, redirectTo: safeNext(fd.get("next"), fallback) };
+  const next = safeNext(fd.get("next"), fallback);
+  if (requiresTwoFactor(user)) {
+    if (!(await rateLimit(`2fa:send:${user.id}`, 5, 900))) return fail("Too many sign-in codes requested. Please wait 15 minutes.", fd);
+    if (!(await startTwoFactor(user, next))) return fail("We couldn't send your sign-in code. Please try again in a few minutes.", fd);
+    return { ok: true, redirectTo: "/sign-in/verify" };
+  }
+  await completeSignIn(user.id, ip);
+  return { ok: true, redirectTo: next };
+}
+
+async function completeSignIn(userId: string, ip: string) {
+  await createSession(userId, { ip, userAgent: await userAgent() });
+  await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, userId));
+  await mergeGuestCart(userId);
+}
+
+/** Second step of sign-in: check the emailed code, then create the session. */
+export async function verifyTwoFactorAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const result = await verifyTwoFactorCode(String(fd.get("code") ?? ""));
+  if (!result.ok) {
+    if (result.reason === "expired") return fail("This code has expired. Please sign in again.");
+    if (result.reason === "locked") return fail("Too many wrong codes. Wait 10 minutes, then sign in again.");
+    return fail("That code isn't right. Check the latest email and try again.", fd, { code: "Incorrect code." });
+  }
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, result.userId));
+  if (!user || user.status === "suspended") return fail("This account can't sign in. Please contact support.");
+  await completeSignIn(user.id, await clientIp());
+  await audit({ actorId: user.id, action: "user.signed_in_2fa", entityType: "user", entityId: user.id });
+  // Redirect server-side: re-rendering the verify page now that a session
+  // exists would otherwise send the user to the default page first.
+  redirect(result.next);
+}
+
+export async function resendTwoFactorAction(_: ActionState): Promise<ActionState> {
+  const pending = await pendingTwoFactor();
+  if (!pending) return fail("Your sign-in has expired. Please sign in again.");
+  if (!(await rateLimit(`2fa:send:${pending.u}`, 5, 900))) return fail("Too many codes requested. Please wait 15 minutes.");
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, pending.u));
+  if (!user) return fail("Please sign in again.");
+  if (!(await startTwoFactor(user, pending.n))) return fail("We couldn't send a new code. Please try again shortly.");
+  return { ok: true, message: "A new code is on its way." };
+}
+
+/** Turn email sign-in codes on or off (password required). Staff can't turn them off. */
+export async function setTwoFactorAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const session = await getCurrentUser();
+  if (!session) return fail("Please sign in again.");
+  const enable = fd.get("enable") === "1";
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.id, session.id));
+  if (!user) return fail("Please sign in again.");
+  if (!(await rateLimit(`2fa:toggle:${user.id}`, 10, 900))) return fail("Too many attempts. Please wait 15 minutes.");
+  if (!(await verifyPassword(String(fd.get("password") ?? ""), user.passwordHash))) {
+    return fail("Your password is incorrect.", fd, { password: "Incorrect password." });
+  }
+  if (!enable && isStaffRole(user.role)) return fail("Sign-in codes are always required for staff accounts.");
+  await db.update(schema.users).set({ twoFactorEnabled: enable, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
+  await audit({ actorId: user.id, action: enable ? "user.2fa_enabled" : "user.2fa_disabled", entityType: "user", entityId: user.id });
+  return { ok: true, message: enable ? "Two-step sign-in is on. We'll email you a code each time you sign in." : "Two-step sign-in is off." };
 }
 
 export async function signOutAction(fd?: FormData) {

@@ -35,6 +35,7 @@ export function Reader({
   const [data, setData] = useState<ArrayBuffer | null>(null);
   const [format, setFormat] = useState<"epub" | "pdf" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [watermark, setWatermark] = useState<string | null>(null);
   const [theme, setTheme] = useState<ReaderTheme>("light");
   const [fontScale, setFontScale] = useState(100);
   const [toc, setToc] = useState<TocItem[]>([]);
@@ -76,6 +77,7 @@ export function Reader({
         const buf = await file.arrayBuffer();
         if (!cancelled) {
           setFormat(json.format === "pdf" ? "pdf" : "epub");
+          setWatermark(typeof json.watermark === "string" ? json.watermark : null);
           setData(buf);
         }
       } catch (e) {
@@ -245,6 +247,7 @@ export function Reader({
           ) : (
             <EpubView {...viewProps} />
           )}
+          {data && watermark && <Watermark text={watermark} color={t.fg} />}
         </div>
         <button type="button" onClick={() => handle.current?.next()} className="hidden w-14 shrink-0 items-center justify-center opacity-40 hover:opacity-90 md:flex" aria-label="Next page">
           <ChevronRight size={28} />
@@ -273,5 +276,27 @@ export function Reader({
         </button>
       </footer>
     </div>
+  );
+}
+
+/**
+ * Faint, repeating "Licensed to <buyer>" mark over the page, plus a footer
+ * line. It doesn't block reading or clicks, but it shows up in screenshots
+ * and photos, so a leaked page can be traced to the account it came from.
+ */
+function Watermark({ text, color }: { text: string; color: string }) {
+  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260"><text x="210" y="130" fill="${color}" fill-opacity="0.09" font-family="Inter, Arial, sans-serif" font-size="15" text-anchor="middle" transform="rotate(-28 210 130)">${esc}</text></svg>`;
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-10 select-none"
+        style={{ backgroundImage: `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`, backgroundRepeat: "repeat" }}
+      />
+      <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 select-none truncate px-2 text-center text-[10px] opacity-50">
+        {text} · Bought on lembavelle.com · Please don&apos;t share
+      </p>
+    </>
   );
 }

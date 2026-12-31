@@ -4,10 +4,14 @@ import { db, schema } from "@/db";
 import { getCurrentUser } from "@/server/auth";
 import { getEntitlement } from "@/server/library";
 import { getSetting } from "@/server/settings";
-import { signedPrivateUrl } from "@/server/storage";
+import { readPrivateObject, signedPrivateUrl, writePrivateObject } from "@/server/storage";
+import { stampPdf, watermarkText } from "@/server/watermark";
 import { audit } from "@/server/audit";
 
 /** Download a purchased book (counted, limited, 5-minute signed link). POST only. */
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 export async function POST(req: Request, { params }: { params: Promise<{ bookId: string }> }) {
   const { bookId } = await params;
   const user = await getCurrentUser();
@@ -39,7 +43,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ bookId:
   }
   await audit({ actorId: user.id, action: "library.download", entityType: "book", entityId: bookId, details: { count: updated.downloadCount } });
   const safeTitle = book.title.replace(/[^\w\- ]+/g, "").trim() || "book";
-  const url = await signedPrivateUrl(file.storageKey, {
+  // PDFs are stamped with the buyer's name on every page. The stamped copy is
+  // kept per buyer and book, so repeat downloads don't redo the work.
+  let key = file.storageKey;
+  if (file.kind === "pdf") {
+    try {
+      const original = await readPrivateObject(file.storageKey);
+      if (original) {
+        const stamped = await stampPdf(original, watermarkText(user));
+        key = `stamped/${bookId}/${user.id}.pdf`;
+        await writePrivateObject(key, stamped, "application/pdf");
+      }
+    } catch (e) {
+      key = file.storageKey;
+      console.error("[download] watermarking failed; serving the original file", { bookId, error: String(e) });
+    }
+  }
+  const url = await signedPrivateUrl(key, {
     userId: user.id,
     ttlSeconds: 300,
     disposition: "attachment",

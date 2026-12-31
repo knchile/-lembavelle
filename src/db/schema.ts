@@ -111,6 +111,8 @@ export const users = pgTable(
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     suspendedReason: text("suspended_reason"),
     emailNotifications: boolean("email_notifications").notNull().default(true),
+    /** Email a sign-in code after the password (always on for staff). */
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     /** Self-reported answer to "How did you hear about us?" (see lib/signup-sources). */
     signupSource: varchar("signup_source", { length: 32 }),
     signupSourceDetail: varchar("signup_source_detail", { length: 120 }),

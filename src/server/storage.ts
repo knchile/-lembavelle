@@ -9,7 +9,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { get as blobGet, head as blobHead } from "@vercel/blob";
+import { get as blobGet, head as blobHead, put as blobPut } from "@vercel/blob";
 import { env } from "@/lib/env";
 import { randomToken, signPayload } from "@/lib/crypto";
 
@@ -228,6 +228,45 @@ export async function signedPrivateUrl(
     opts.ttlSeconds,
   );
   return `/api/files?token=${encodeURIComponent(token)}`;
+}
+
+/** Whole private object as a buffer (server-side only, after authorization). */
+export async function readPrivateObject(key: string): Promise<Buffer | null> {
+  const driver = privateStorageDriver();
+  try {
+    if (driver === "s3") {
+      const res = await s3Client().send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+      const bytes = await res.Body?.transformToByteArray();
+      return bytes ? Buffer.from(bytes) : null;
+    }
+    if (driver === "blob") {
+      const res = await blobGet(key, { access: "private", useCache: false });
+      if (!res || res.statusCode !== 200) return null;
+      return Buffer.from(await new Response(res.stream).arrayBuffer());
+    }
+    if (driver === "local") return await readFile(localPrivatePath(key));
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Write a private object from the server (overwrites). */
+export async function writePrivateObject(key: string, data: Buffer, contentType: string) {
+  const driver = privateStorageDriver();
+  if (driver === "s3") {
+    await s3Client().send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: data, ContentType: contentType }));
+    return;
+  }
+  if (driver === "blob") {
+    await blobPut(key, data, { access: "private", contentType, addRandomSuffix: false, allowOverwrite: true });
+    return;
+  }
+  if (driver === "local") {
+    await writeLocalPrivate(key, data);
+    return;
+  }
+  throw new Error("Private file storage is not configured.");
 }
 
 export async function readLocalPrivate(key: string) {
