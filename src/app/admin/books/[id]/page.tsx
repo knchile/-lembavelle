@@ -6,6 +6,7 @@ import { isAdminRole } from "@/server/auth";
 import {
   adminEditBookAction,
   adminSetBookCoverAction,
+  adminSubmitForAuthorAction,
   approveBookAction,
   approvePendingChangesAction,
   rejectBookAction,
@@ -87,6 +88,7 @@ export default async function AdminBookPage({
   };
   const hasManuscript = files.some((f) => (f.kind === "pdf" || f.kind === "epub") && !f.pending);
   const canPublish = inReview || book.status === "approved" || book.status === "unpublished";
+  const canSubmitForAuthor = admin && (book.status === "draft" || book.status === "rejected");
   const checklist = [
     { label: "Category chosen", ok: Boolean(book.categoryId), required: true, fix: "choose one under Edit book" },
     { label: "PDF or EPUB uploaded", ok: hasManuscript, required: true, fix: "upload under Manuscript files" },
@@ -95,6 +97,19 @@ export default async function AdminBookPage({
     { label: "Description added", ok: book.description.trim().length >= 80, required: false, fix: "short or missing" },
   ];
   const blocking = checklist.some((c) => c.required && !c.ok);
+  const checklistItems = (
+    <ul className="mb-5 grid gap-1.5 text-sm sm:grid-cols-2">
+      {checklist.map((c) => (
+        <li key={c.label} className="flex items-start gap-2">
+          <span aria-hidden className={c.ok ? "text-success" : c.required ? "text-danger" : "text-warning"}>{c.ok ? "✓" : c.required ? "✗" : "!"}</span>
+          <span className={c.ok ? "" : c.required ? "text-danger" : "text-ink-soft"}>
+            {c.label}
+            {!c.ok && <span className="text-ink-soft"> — {c.fix}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
@@ -148,23 +163,46 @@ export default async function AdminBookPage({
         </div>
 
         <div className="min-w-0 space-y-8">
+          {canSubmitForAuthor && (
+            <Card className="border-2 border-forest/60 p-6">
+              <h2 className="mb-1 text-2xl text-forest">Author needs help?</h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                {book.status === "rejected" ? "This book was rejected and hasn't been resubmitted." : "The author hasn't submitted this draft yet."} If they can&apos;t,
+                add anything missing below and submit it for them. You can then review and publish it here.
+              </p>
+              {checklistItems}
+              <ActionForm action={adminSubmitForAuthorAction}>
+                <div className="space-y-4">
+                  <input type="hidden" name="bookId" value={book.id} />
+                  <Field label="How did the author agree?" htmlFor="consent" required>
+                    <Input
+                      id="consent"
+                      name="consent"
+                      required
+                      minLength={5}
+                      maxLength={500}
+                      placeholder="e.g. WhatsApp message, 31 Dec"
+                    />
+                  </Field>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="agreed" required className="mt-0.5 size-4 accent-forest" />
+                    The author has agreed to publish this book with these files, price and download setting.
+                  </label>
+                  <SubmitButton disabled={blocking} pendingLabel="Submitting…">
+                    Submit for the author
+                  </SubmitButton>
+                  {blocking && <p className="text-sm text-danger">Fix the items marked ✗ first (use Edit book and Manuscript files below).</p>}
+                </div>
+              </ActionForm>
+            </Card>
+          )}
           {canPublish && (
             <Card className="border-2 border-forest/60 p-6">
               <h2 className="mb-1 text-2xl text-forest">Ready to go live?</h2>
               <p className="mb-4 text-sm text-ink-soft">
                 Once you&apos;ve reviewed this book, publish it here. It appears in the store for sale straight away and the author is notified.
               </p>
-              <ul className="mb-5 grid gap-1.5 text-sm sm:grid-cols-2">
-                {checklist.map((c) => (
-                  <li key={c.label} className="flex items-start gap-2">
-                    <span aria-hidden className={c.ok ? "text-success" : c.required ? "text-danger" : "text-warning"}>{c.ok ? "✓" : c.required ? "✗" : "!"}</span>
-                    <span className={c.ok ? "" : c.required ? "text-danger" : "text-ink-soft"}>
-                      {c.label}
-                      {!c.ok && <span className="text-ink-soft"> — {c.fix}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {checklistItems}
               <ActionForm action={inReview ? approveBookAction : republishBookAction}>
                 <input type="hidden" name="bookId" value={book.id} />
                 {inReview && <input type="hidden" name="note" value={book.adminNotes ?? ""} />}

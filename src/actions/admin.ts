@@ -60,6 +60,55 @@ async function getBook(id: string) {
   return b ?? null;
 }
 
+/**
+ * Submits an author's draft (or rejected book) for them when they can't do it
+ * themselves. The book then goes through the normal review and publish steps.
+ * The admin must confirm the author agreed, and how; both are audited and the
+ * author is notified.
+ */
+export async function adminSubmitForAuthorAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guarded(async (u) => {
+    const book = await getBook(String(fd.get("bookId")));
+    if (!book) return fail("Book not found.");
+    if (!["draft", "rejected"].includes(book.status)) return fail("Only draft or rejected books can be submitted for the author.");
+    const consent = String(fd.get("consent") ?? "").trim();
+    if (fd.get("agreed") !== "on") return fail("Please confirm that the author has agreed.", fd);
+    if (consent.length < 5) return fail("Please note how the author agreed.", fd, { consent: "For example: WhatsApp message, 31 Dec." });
+    const [author] = await db.select({ status: schema.users.status }).from(schema.users).where(eq(schema.users.id, book.authorId));
+    if (author?.status !== "active") return fail("This author account is suspended.");
+    const missing = await missingBeforePublish(book);
+    if (missing.length) return fail(`Before submitting, please add ${missing.join(" and ")}.`, fd);
+
+    const now = new Date();
+    // Re-check the status in the update so a simultaneous author submission isn't overwritten.
+    const updated = await db
+      .update(schema.books)
+      .set({ status: "submitted", submittedAt: now, rejectionReason: null, updatedAt: now })
+      .where(and(eq(schema.books.id, book.id), eq(schema.books.status, book.status)))
+      .returning({ id: schema.books.id });
+    if (!updated.length) return fail("This book has just changed. Refresh the page and try again.");
+    await audit({
+      actorId: u.id,
+      action: "book.submitted_by_admin",
+      entityType: "book",
+      entityId: book.id,
+      details: { authorId: book.authorId, previousStatus: book.status, consent: consent.slice(0, 500) },
+    });
+    await notifyAndEmail([
+      {
+        userId: book.authorId,
+        type: "author.book_submitted_for_you",
+        title: `We submitted "${book.title}" for you`,
+        body: "Our team submitted your book for review on your behalf, as agreed. If you didn't agree to this, please contact us.",
+        href: `/dashboard/books/${book.id}`,
+      },
+    ]);
+    revalidatePath(`/admin/books/${book.id}`);
+    revalidatePath("/admin/books");
+    return { ok: true, message: "Submitted for the author. You can now review and publish it." };
+  });
+}
+
 export async function startReviewAction(fd: FormData) {
   const u = await admin();
   const book = await getBook(String(fd.get("bookId")));

@@ -48,6 +48,16 @@ Every server action and protected API route re-checks the role on the server. Hi
    - **Approve only**: the author publishes when ready.
    - **Reject** with a reason, which is emailed to the author.
 
+### Submitting a book for an author
+
+If an author can't submit their own draft (or a rejected book), an administrator can do it:
+
+1. Open the book from **Admin → Books → draft** and add anything missing (files, cover, category).
+2. Under **Author needs help?**, note how the author agreed, tick the confirmation and choose **Submit for the author**.
+3. Review and publish it as usual.
+
+The author is notified, and the audit log records who submitted it and how the author agreed. Editors can't do this.
+
 ### Launch posters
 
 When a book goes live for the first time, by any route (Approve & publish, Publish now, or the author publishing an approved book), the site renders two posters from the book's cover, title, category, price and description:
