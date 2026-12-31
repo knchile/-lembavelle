@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "2mb" },
   },
   serverExternalPackages: ["postgres"],
+  // Files in public/ go to the CDN, not into the server function, so the
+  // link-preview image needs its logo bundled explicitly.
+  outputFileTracingIncludes: {
+    "/opengraph-image": ["./public/brand/logo-stacked.png"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
