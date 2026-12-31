@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { normalizeProfileUrl, type SocialPlatform } from "@/lib/social-links";
 import { db, schema } from "@/db";
 import { fail, type ActionState, zodErrors } from "@/lib/action";
 import { parseMoneyToMinor } from "@/lib/money";
@@ -341,6 +342,21 @@ const urlOrEmpty = z
   .max(300)
   .refine((v) => v === "" || /^https?:\/\/[^\s]+$/.test(v), "Enter a full URL starting with https://");
 
+/** A profile link field that accepts "facebook.com/name" or "@name" and stores a full https link. */
+const profileUrl = (platform?: SocialPlatform) =>
+  z
+    .string()
+    .trim()
+    .max(300)
+    .transform((v, ctx) => {
+      const out = normalizeProfileUrl(v, platform);
+      if (out === null) {
+        ctx.addIssue({ code: "custom", message: platform ? "Paste your profile link or type your @username." : "Enter a web address, e.g. www.example.com" });
+        return z.NEVER;
+      }
+      return out;
+    });
+
 export async function updateAuthorProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let user: SessionUser;
   try {
@@ -354,14 +370,14 @@ export async function updateAuthorProfileAction(_: ActionState, fd: FormData): P
       introduction: z.string().trim().max(300),
       biography: z.string().trim().max(8000),
       country: z.string().trim().min(2).max(5),
-      website: urlOrEmpty,
+      website: profileUrl(),
       photoUrl: z.string().trim().max(500),
-      facebook: urlOrEmpty,
-      instagram: urlOrEmpty,
-      x: urlOrEmpty,
-      linkedin: urlOrEmpty,
-      tiktok: urlOrEmpty,
-      youtube: urlOrEmpty,
+      facebook: profileUrl("facebook"),
+      instagram: profileUrl("instagram"),
+      x: profileUrl("x"),
+      linkedin: profileUrl("linkedin"),
+      tiktok: profileUrl("tiktok"),
+      youtube: profileUrl("youtube"),
     })
     .safeParse(Object.fromEntries(fd));
   if (!parsed.success) return fail("Please correct the highlighted fields.", fd, zodErrors(parsed.error));

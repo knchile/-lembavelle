@@ -24,7 +24,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         const v = (k: string, d: string | null | undefined) => s.values?.[k] ?? d ?? "";
         return (
           <>
-            <Field label="Author photograph">
+            <Field label="Author photograph" hint="A clear, friendly photo of your face works best. Square, JPG or PNG, up to 5 MB.">
               <ImageUpload name="photoUrl" purpose="author_photo" aspect="square" defaultValue={profile.photoUrl} label="Upload photo" />
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -48,12 +48,16 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               <Textarea id="biography" name="biography" rows={8} defaultValue={v("biography", profile.biography)} />
             </Field>
             <Field label="Website" htmlFor="website" error={s.fieldErrors?.website}>
-              <Input id="website" name="website" type="url" placeholder="https://" defaultValue={v("website", profile.website)} />
+              <Input id="website" name="website" inputMode="url" autoCapitalize="none" placeholder="www.yourwebsite.com" defaultValue={v("website", profile.website)} />
             </Field>
+            <div>
+              <p className="text-sm font-medium text-forest">Social media</p>
+              <p className="text-xs text-ink-soft">Paste the link to your page, or just type your @username. Leave blank any you don&apos;t use.</p>
+            </div>
             <div className="grid gap-5 sm:grid-cols-2">
               {(["facebook", "instagram", "x", "linkedin", "tiktok", "youtube"] as const).map((k) => (
                 <Field key={k} label={k === "x" ? "X (Twitter)" : k[0].toUpperCase() + k.slice(1)} htmlFor={k} error={s.fieldErrors?.[k]}>
-                  <Input id={k} name={k} type="url" placeholder="https://" defaultValue={v(k, profile.socialLinks?.[k])} />
+                  <Input id={k} name={k} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={k === "facebook" ? "facebook.com/yourpage" : "@username"} defaultValue={v(k, profile.socialLinks?.[k])} />
                 </Field>
               ))}
             </div>

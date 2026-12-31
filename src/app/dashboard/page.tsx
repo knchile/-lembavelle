@@ -4,9 +4,11 @@ import { authorOverview, authorSales, bookPerformance, monthlyEarnings } from "@
 import { getAuthorBalances } from "@/server/earnings";
 import { PageHeader } from "@/components/layout/dashboard-shell";
 import { ButtonLink } from "@/components/ui/button";
-import { EmptyState, StatCard, StatusBadge, Table } from "@/components/ui/misc";
+import { Alert, EmptyState, StatCard, StatusBadge, Table } from "@/components/ui/misc";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 
 export default async function DashboardOverview() {
   const user = await requireUser({ roles: ["author"] });
@@ -17,6 +19,14 @@ export default async function DashboardOverview() {
     bookPerformance(user.id),
     monthlyEarnings(user.id, 6),
   ]);
+  const [profile] = await db
+    .select({ photoUrl: schema.authorProfiles.photoUrl, biography: schema.authorProfiles.biography, introduction: schema.authorProfiles.introduction })
+    .from(schema.authorProfiles)
+    .where(eq(schema.authorProfiles.userId, user.id));
+  const missing = [
+    !profile?.photoUrl && "a photo",
+    !profile?.introduction && !profile?.biography && "a short bio",
+  ].filter(Boolean) as string[];
   const max = Math.max(1, ...monthly.map((m) => Number(m.minor)));
 
   return (
@@ -26,6 +36,14 @@ export default async function DashboardOverview() {
         description="Your publishing at a glance."
         actions={<ButtonLink href="/dashboard/books/new">Add a new book</ButtonLink>}
       />
+      {missing.length > 0 && (
+        <Alert tone="info" className="mb-6">
+          <span className="font-medium">Complete your author profile.</span> Add {missing.join(" and ")} so readers can get to know you; books by authors with a photo and bio sell better.{" "}
+          <Link href="/dashboard/profile" className="font-medium text-forest underline underline-offset-4">
+            Update my profile →
+          </Link>
+        </Alert>
+      )}
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard label="Books published" value={overview.published} hint={`${overview.inReview} in review · ${overview.total} total`} />
         <StatCard label="Copies sold" value={overview.copiesSold} />
