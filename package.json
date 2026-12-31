@@ -26,7 +26,7 @@
     "drizzle-orm": "^0.45.4",
     "epubjs": "^0.3.93",
     "lucide-react": "^1.87.0",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "nodemailer": "^10.6.3",
     "pdf-lib": "^1.17.1",
     "postgres": "^4.2.0",
@@ -50,7 +50,7 @@
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
@@ -58,5 +58,16 @@
   },
   "engines": {
     "node": ">=20.9"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.35"
+    },
+    "epubjs": {
+      "@xmldom/xmldom": "^0.8.15"
+    },
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
   }
 }
