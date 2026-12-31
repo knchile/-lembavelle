@@ -11,6 +11,7 @@ import {
 } from "@/actions/admin";
 import { authorOverview, authorSales } from "@/server/author-stats";
 import { getAuthorBalances, owedMinor } from "@/server/earnings";
+import { PhoneLinks } from "@/components/admin/phone-links";
 import { PageHeader } from "@/components/layout/dashboard-shell";
 import { RecordPayoutForm } from "@/components/admin/record-payout-form";
 import { ActionForm } from "@/components/forms/action-form";
@@ -54,7 +55,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
         title={user.fullName}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {user.email} · <span className="capitalize">{user.role.replace("_", " ")}</span> · <StatusBadge status={user.status} />
+            {user.email} · {user.phone && <><PhoneLinks phone={user.phone} country={user.country} /> · </>}<span className="capitalize">{user.role.replace("_", " ")}</span> · <StatusBadge status={user.status} />
             {!user.emailVerifiedAt && <Badge tone="warning">email unverified</Badge>}
           </span>
         }
@@ -62,7 +63,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
       <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Joined" value={formatDate(user.createdAt, { day: "numeric", month: "short", year: "numeric" })} />
         <StatCard label="Last sign-in" value={user.lastLoginAt ? formatDate(user.lastLoginAt, { day: "numeric", month: "short" }) : "—"} />
-        <StatCard label="Country" value={countryName(user.country)} hint={user.phone ?? undefined} />
+        <StatCard label="Country" value={countryName(user.country)} />
         <StatCard label="Books in library" value={library?.n ?? 0} />
       </div>
       <p className="mt-4 text-sm text-ink-soft">

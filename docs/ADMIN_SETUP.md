@@ -48,6 +48,16 @@ Every server action and protected API route re-checks the role on the server. Hi
    - **Approve only**: the author publishes when ready.
    - **Reject** with a reason, which is emailed to the author.
 
+### Submitting a book for an author
+
+If an author can't submit their own draft (or a rejected book), an administrator can do it:
+
+1. Open the book from **Admin → Books → draft** and add anything missing (files, cover, category).
+2. Under **Author needs help?**, note how the author agreed, tick the confirmation and choose **Submit for the author**.
+3. Review and publish it as usual.
+
+The author is notified, and the audit log records who submitted it and how the author agreed. Editors can't do this.
+
 ### Launch posters
 
 When a book goes live for the first time, by any route (Approve & publish, Publish now, or the author publishing an approved book), the site renders two posters from the book's cover, title, category, price and description:
@@ -125,4 +135,4 @@ The payout is deducted from the author's balance and shows in their earnings his
 2. Paste it into **Admin → Settings → Advertising → Meta (Facebook) Pixel ID** and save. No redeploy is needed; clear the field to switch the pixel off.
 3. Visitors see a cookie banner. The pixel loads only for those who press **Accept**; "No thanks" is remembered for 12 months, and the footer's **Cookie settings** link lets anyone change their mind.
 
-Events sent: `PageView`, `ViewContent` (book pages), `AddToCart`, `InitiateCheckout`, `Purchase` and `CompleteRegistration` (reader and author sign-ups, labelled in `content_name`). `Purchase` fires only on the order page after the server has confirmed payment, once per order, with the order reference as `eventID` and the value in ZMW. Library, account, download, notification and reading pages never send page views, and no names, emails or phone numbers are sent to Meta. The Privacy Policy (migration `0010`) describes all of this.
+Events sent: `PageView`, `ViewContent` (book pages), `AddToCart`, `InitiateCheckout`, `Purchase` and `CompleteRegistration` (reader and author sign-ups, labelled in `content_name`). `Purchase` fires only on the order page after the server has confirmed payment, once per order, with the order reference as `eventID` and the value in ZMW. Library, account, download, notification and reading pages never send page views, and no names, emails or phone numbers are sent to Meta. The Privacy Policy (migration `0011`) describes all of this.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { BOOK_MIME, detectBookFormat } from "@/lib/book-format";
 import { signPayload } from "@/lib/crypto";
 import { AuthError, assertUser, isAdminRole } from "@/server/auth";
 import { createPrivateUpload, newPrivateKey, UPLOAD_RULES } from "@/server/storage";
@@ -20,7 +21,11 @@ export async function POST(req: Request) {
     const user = await assertUser({ roles: ["author", "admin", "super_admin"], verified: true });
     const parsed = body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-    const { bookId, kind, filename, contentType, size } = parsed.data;
+    const { bookId, kind, filename, contentType: reportedType, size } = parsed.data;
+    const reject = (error: string, status: number) => {
+      console.warn("[upload] rejected", { bookId, userId: user.id, kind, ext: filename.split(".").pop()?.slice(0, 10), reportedType, size, error });
+      return NextResponse.json({ error }, { status });
+    };
 
     const [book] = await db.select().from(schema.books).where(eq(schema.books.id, bookId));
     if (!book || (book.authorId !== user.id && !isAdminRole(user.role))) {
@@ -29,14 +34,16 @@ export async function POST(req: Request) {
     if (["submitted", "under_review"].includes(book.status) && !isAdminRole(user.role)) {
       return NextResponse.json({ error: "Files cannot be changed while the book is under review." }, { status: 409 });
     }
-    const format = kind === "sample" ? (contentType === "application/pdf" ? "pdf" : "epub") : kind;
-    const rule = UPLOAD_RULES[format];
-    if (!(rule.mimeTypes as readonly string[]).includes(contentType)) {
-      return NextResponse.json({ error: `Please upload a ${format.toUpperCase()} file.` }, { status: 400 });
+    const format = detectBookFormat(filename, reportedType);
+    if (!format || (kind !== "sample" && format !== kind)) {
+      const wanted = kind === "sample" ? "an EPUB or PDF" : kind === "epub" ? "an EPUB" : "a PDF";
+      return reject(`Please upload ${wanted} file. Word documents need to be saved as PDF first.`, 400);
     }
+    const contentType = BOOK_MIME[format];
+    const rule = UPLOAD_RULES[format];
     const maxBytes = kind === "sample" ? 20 * 1024 * 1024 : rule.maxBytes;
-    if (size > maxBytes) return NextResponse.json({ error: `File is too large (max ${Math.round(maxBytes / 1048576)} MB).` }, { status: 400 });
-    if (!(await rateLimit(`book-upload:${user.id}`, 30, 3600))) return NextResponse.json({ error: "Upload limit reached." }, { status: 429 });
+    if (size > maxBytes) return reject(`File is too large (max ${Math.round(maxBytes / 1048576)} MB).`, 400);
+    if (!(await rateLimit(`book-upload:${user.id}`, 30, 3600))) return reject("Upload limit reached. Please try again in an hour.", 429);
 
     const key = newPrivateKey(bookId, kind, format);
     const target = await createPrivateUpload(key, contentType, maxBytes, user.id);
@@ -44,6 +51,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...target, completeToken });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: e.code === "unverified" ? 403 : 401 });
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error("[upload] could not start", e);
+    return NextResponse.json({ error: "We couldn't start the upload. Please try again." }, { status: 500 });
   }
 }

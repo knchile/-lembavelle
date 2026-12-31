@@ -53,6 +53,7 @@ npm run build
 ### Admin moderation
 - [ ] Approve & publish: the book appears in the store, and the author and followers are notified.
 - [ ] Reject with a reason: the author sees the reason.
+- [ ] Submit a draft for an author: it needs a file, category and confirmation, then shows Publish now. The author is notified.
 - [ ] Feature, bestseller, unpublish and republish work. Existing buyers keep access after unpublishing.
 - [ ] Every action appears in the audit log.
 

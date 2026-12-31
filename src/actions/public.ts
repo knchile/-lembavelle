@@ -1,5 +1,6 @@
 "use server";
 
+import { PHONE_PATTERN } from "@/lib/phone";
 import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -45,6 +46,7 @@ export async function contactAction(_: ActionState, fd: FormData): Promise<Actio
     .object({
       name: z.string().trim().min(2, "Enter your name.").max(160),
       email: z.string().trim().email("Enter a valid email address."),
+      phone: z.string().trim().regex(PHONE_PATTERN, "Enter a valid phone number.").or(z.literal("")).optional(),
       topic: z.enum(["general", "reader_support", "author_support", "publisher", "press", "privacy"]),
       message: z.string().trim().min(10, "Please write a little more.").max(5000),
     })
@@ -52,12 +54,12 @@ export async function contactAction(_: ActionState, fd: FormData): Promise<Actio
   if (!parsed.success) return fail("Please correct the highlighted fields.", fd, zodErrors(parsed.error));
   if (fd.get("website")) return { ok: true, message: "Thank you. We'll be in touch." };
   if (!(await rateLimit(`contact:${await clientIp()}`, 5, 3600))) return fail("Too many messages. Please try again later.", fd);
-  await db.insert(schema.contactMessages).values(parsed.data);
+  await db.insert(schema.contactMessages).values({ ...parsed.data, phone: parsed.data.phone || null });
   const to = await getSetting("contact_email");
   await sendEmail({
     to,
     subject: `[lembavelle. contact] ${parsed.data.topic} — ${parsed.data.name}`,
-    html: renderEmail({ heading: "New contact message", paragraphs: [`From: ${parsed.data.name} <${parsed.data.email}>`, parsed.data.message] }),
+    html: renderEmail({ heading: "New contact message", paragraphs: [`From: ${parsed.data.name} <${parsed.data.email}>`, ...(parsed.data.phone ? [`Phone: ${parsed.data.phone}`] : []), parsed.data.message] }),
   });
   return { ok: true, message: "Thank you for your message. Our team will respond within two working days." };
 }

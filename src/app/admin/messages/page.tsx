@@ -1,7 +1,9 @@
-import { desc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { resolveMessageAction } from "@/actions/admin";
 import { PageHeader } from "@/components/layout/dashboard-shell";
+import { PhoneLinks } from "@/components/admin/phone-links";
 import { FilterTabs, str } from "@/components/admin/filter-bar";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge, EmptyState } from "@/components/ui/misc";
@@ -12,9 +14,11 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
   await requireAdmin();
   const status = str((await searchParams).status) || "open";
   const m = schema.contactMessages;
+  const u = schema.users;
   const rows = await db
-    .select()
+    .select({ msg: m, accountId: u.id, accountPhone: u.phone, accountCountry: u.country })
     .from(m)
+    .leftJoin(u, eq(sql`lower(${u.email})`, sql`lower(${m.email})`))
     .where(status === "all" ? undefined : eq(m.isResolved, status === "resolved"))
     .orderBy(desc(m.createdAt))
     .limit(200);
@@ -26,7 +30,7 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
         <EmptyState title="Inbox zero." />
       ) : (
         <ul className="divide-y divide-forest/10 border-y hairline">
-          {rows.map((r) => (
+          {rows.map(({ msg: r, accountId, accountPhone, accountCountry }) => (
             <li key={r.id} className="py-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">
@@ -37,6 +41,17 @@ export default async function AdminMessages({ searchParams }: { searchParams: Pr
                   <SubmitButton size="sm" variant="secondary">{r.isResolved ? "Reopen" : "Mark resolved"}</SubmitButton>
                 </form>
               </div>
+              {(r.phone || accountPhone || accountId) && (
+                <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+                  {r.phone && <PhoneLinks phone={r.phone} country={accountCountry ?? "ZM"} />}
+                  {accountPhone && accountPhone !== r.phone && (
+                    <span>
+                      <span className="text-ink-soft">On their account:</span> <PhoneLinks phone={accountPhone} country={accountCountry} />
+                    </span>
+                  )}
+                  {accountId && <Link className="text-forest underline" href={`/admin/users/${accountId}`}>View account</Link>}
+                </p>
+              )}
               <p className="mt-2 whitespace-pre-line text-sm text-ink-soft">{r.message}</p>
               <p className="mt-2 text-xs text-sage-dark">{formatDateTime(r.createdAt)}</p>
             </li>

@@ -18,6 +18,9 @@ export function ContactForm({ topic }: { topic?: string }) {
               <Input id="c-email" name="email" type="email" required defaultValue={s.values?.email} />
             </Field>
           </div>
+          <Field label="Phone or WhatsApp number (optional)" htmlFor="c-phone" hint="So we can call you if that's quicker. Outside Zambia, include your country code." error={s.fieldErrors?.phone}>
+            <Input id="c-phone" name="phone" type="tel" autoComplete="tel" maxLength={20} defaultValue={s.values?.phone} />
+          </Field>
           <Field label="Topic" htmlFor="c-topic">
             <Select id="c-topic" name="topic" defaultValue={s.values?.topic ?? topic ?? "general"}>
               <option value="general">General enquiry</option>

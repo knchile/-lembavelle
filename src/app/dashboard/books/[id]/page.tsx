@@ -142,16 +142,16 @@ export default async function EditBookPage({ params, searchParams }: { params: P
       <section className="mb-12 space-y-4">
         <h2 className="text-2xl text-forest">Manuscript & preview</h2>
         <p className="text-sm text-ink-soft">
-          Upload an EPUB (preferred, reflows on phones) and/or a PDF. Files are stored privately and are only ever delivered to buyers through time-limited links. Optionally add a short sample (a chapter) that anyone can preview.
+          A PDF is all you need to publish. If you also have an EPUB, add it too: its text adjusts to fit phone screens. Files are stored privately and are only ever delivered to buyers through time-limited links. Optionally add a short sample (a chapter) that anyone can preview.
         </p>
         <div className="grid gap-3">
           <div>
-            <p className="eyebrow mb-1.5">EPUB edition</p>
-            <BookFileUpload bookId={book.id} kind="epub" accept=".epub,application/epub+zip" existing={fileFor("epub")} disabled={inReview} />
-          </div>
-          <div>
             <p className="eyebrow mb-1.5">PDF edition</p>
             <BookFileUpload bookId={book.id} kind="pdf" accept=".pdf,application/pdf" existing={fileFor("pdf")} disabled={inReview} />
+          </div>
+          <div>
+            <p className="eyebrow mb-1.5">EPUB edition (optional)</p>
+            <BookFileUpload bookId={book.id} kind="epub" accept=".epub,application/epub+zip" existing={fileFor("epub")} disabled={inReview} />
           </div>
           <div>
             <p className="eyebrow mb-1.5">Free sample (optional, EPUB or PDF, max 20 MB)</p>
