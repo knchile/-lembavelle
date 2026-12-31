@@ -17,6 +17,7 @@ import {
   toggleBookFlagAction,
   unpublishBookAction,
 } from "@/actions/admin";
+import { PhoneLinks } from "@/components/admin/phone-links";
 import { PageHeader } from "@/components/layout/dashboard-shell";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -102,6 +103,7 @@ export default async function AdminBookPage({
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={book.status} /> by {book.authorName} · {author.email}
+            {author.phone && <PhoneLinks phone={author.phone} country={author.country} />}
             {author.status === "suspended" && <Badge tone="danger">author suspended</Badge>}
           </span>
         }

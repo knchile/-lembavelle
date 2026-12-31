@@ -240,7 +240,7 @@ export async function submitBookAction(_: ActionState, fd: FormData): Promise<Ac
   if (book.description.trim().length < 80) missing.push("a description of at least 80 characters");
   if (!book.coverUrl) missing.push("a cover image");
   if (!book.categoryId) missing.push("a category");
-  if (!files.some((f) => f.kind === "epub" || f.kind === "pdf")) missing.push("an EPUB or PDF manuscript");
+  if (!files.some((f) => f.kind === "epub" || f.kind === "pdf")) missing.push("your manuscript (a PDF is enough)");
   if (missing.length) return fail(`Before submitting, please add ${missing.join(", ")}.`);
 
   await db

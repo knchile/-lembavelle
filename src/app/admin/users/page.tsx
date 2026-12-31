@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { PhoneLinks } from "@/components/admin/phone-links";
 import { PageHeader } from "@/components/layout/dashboard-shell";
 import { FilterTabs, pageParam, SearchBox, str } from "@/components/admin/filter-bar";
 import { Pagination } from "@/components/books/pagination";
@@ -26,7 +27,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const [rows, [{ n }]] = await Promise.all([
     db
       .select({
-        id: u.id, fullName: u.fullName, email: u.email, role: u.role, status: u.status, emailVerifiedAt: u.emailVerifiedAt,
+        id: u.id, fullName: u.fullName, email: u.email, phone: u.phone, country: u.country, role: u.role, status: u.status, emailVerifiedAt: u.emailVerifiedAt,
         createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
       })
       .from(u)
@@ -49,20 +50,21 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <SearchBox basePath="/admin/users" q={q} placeholder="Search name, email or phone" hidden={{ role }} />
       <Table>
         <thead>
-          <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th></tr>
+          <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th></tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/users/${r.id}`} className="font-medium text-forest hover:underline">{r.fullName}</Link></td>
               <td>{r.email} {!r.emailVerifiedAt && <Badge tone="warning">unverified</Badge>}</td>
+              <td>{r.phone ? <PhoneLinks phone={r.phone} country={r.country} /> : "—"}</td>
               <td className="capitalize">{r.role.replace("_", " ")}</td>
               <td><StatusBadge status={r.status} /></td>
               <td className="whitespace-nowrap">{formatDate(r.createdAt, { day: "numeric", month: "short", year: "numeric" })}</td>
               <td className="whitespace-nowrap">{r.lastLoginAt ? formatDate(r.lastLoginAt, { day: "numeric", month: "short", year: "numeric" }) : "—"}</td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={6} className="py-10 text-center text-ink-soft">No users match.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-ink-soft">No users match.</td></tr>}
         </tbody>
       </Table>
       <Pagination page={page} pages={Math.ceil(n / PER_PAGE)} params={{ role, q }} basePath="/admin/users" />

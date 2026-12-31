@@ -16,11 +16,16 @@ export async function POST(req: Request) {
     const data = token ? verifyPayload<Token>(token) : null;
     if (!data || data.u !== user.id) return NextResponse.json({ error: "Upload session expired. Please try again." }, { status: 400 });
 
+    const reject = (error: string) => {
+      console.warn("[upload] failed validation", { bookId: data.b, userId: user.id, kind: data.k, error });
+      return NextResponse.json({ error }, { status: 400 });
+    };
+
     const info = await inspectPrivateObject(data.key);
-    if (!info) return NextResponse.json({ error: "Upload not found. Please try again." }, { status: 400 });
-    if (info.size > data.m || info.size === 0) return NextResponse.json({ error: "File size is not allowed." }, { status: 400 });
+    if (!info) return reject("Upload not found. Please try again.");
+    if (info.size > data.m || info.size === 0) return reject("File size is not allowed.");
     if (!looksLike(data.f, info.head)) {
-      return NextResponse.json({ error: `This does not appear to be a valid ${data.f.toUpperCase()} file.` }, { status: 400 });
+      return reject(`This does not appear to be a valid ${data.f.toUpperCase()} file.`);
     }
 
     const [book] = await db.select().from(schema.books).where(eq(schema.books.id, data.b));
@@ -52,6 +57,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, file: { id: file.id, kind: file.kind, name: file.originalName, size: file.sizeBytes, pending } });
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    console.error("[upload] could not complete", e);
+    return NextResponse.json({ error: "We couldn't save the upload. Please try again." }, { status: 500 });
   }
 }

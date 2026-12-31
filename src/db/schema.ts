@@ -706,6 +706,7 @@ export const contactMessages = pgTable("contact_messages", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: varchar("name", { length: 160 }).notNull(),
   email: varchar("email", { length: 320 }).notNull(),
+  phone: varchar("phone", { length: 32 }),
   topic: varchar("topic", { length: 60 }).notNull().default("general"),
   message: text("message").notNull(),
   isResolved: boolean("is_resolved").notNull().default(false),

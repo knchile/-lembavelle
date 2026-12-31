@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { FileCheck2, ImagePlus, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BOOK_MIME, detectBookFormat } from "@/lib/book-format";
 import { cn } from "@/lib/utils";
 
 async function putWithProgress(url: string, file: File, headers: Record<string, string>, onProgress: (p: number) => void) {
@@ -152,7 +153,8 @@ export function BookFileUpload({
 
   async function onFile(f: File) {
     setError(null);
-    const contentType = f.type || (f.name.toLowerCase().endsWith(".epub") ? "application/epub+zip" : f.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
+    const format = detectBookFormat(f.name, f.type);
+    const contentType = format ? BOOK_MIME[format] : f.type;
     setProgress(0);
     try {
       const res = await fetch("/api/uploads/book-file", {
@@ -200,7 +202,17 @@ export function BookFileUpload({
         )}
         {error && <p className="mt-1 text-xs text-danger">{error}</p>}
       </div>
-      <input ref={input} type="file" accept={accept} className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = ""; // so picking the same file again after an error retries it
+          if (f) onFile(f);
+        }}
+      />
       <Button type="button" size="sm" variant="secondary" disabled={disabled || progress !== null} onClick={() => input.current?.click()}>
         {progress !== null ? `${progress}%` : file ? "Replace" : "Upload"}
       </Button>

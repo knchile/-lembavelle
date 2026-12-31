@@ -46,6 +46,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result);
   } catch (e) {
     if (e instanceof AuthError) return NextResponse.json({ error: e.message }, { status: 401 });
+    console.error("[upload] could not issue storage URL", e);
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }
 }
