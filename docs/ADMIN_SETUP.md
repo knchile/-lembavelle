@@ -109,6 +109,10 @@ The payout is deducted from the author's balance and shows in their earnings his
 - **Reports**: view monthly sales and commission, and export CSVs of sales, withdrawals, orders and subscribers.
 - **Audit log**: every administrative and financial action is recorded with the actor and IP address.
 
+### Sale notifications
+
+When a payment is confirmed, the buyer gets a receipt, each author gets a "You sold a copy" message, and every active admin and super admin gets a "New sale" message with the books, total, commission and a link to the order. Author and admin messages appear in-app and by email. The emails need **Send email copies of notifications** switched on in Admin → Settings and **Email me copies of important notifications** ticked in the person's own Account settings (both are on by default).
+
 ## 5. Security practices
 
 - Use a unique, long password for every staff account. Keep the number of `super_admin` accounts small (1–2).

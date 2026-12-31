@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { formatMoney } from "@/lib/money";
+import { adminSaleMessage } from "@/lib/sale-notification";
 import { audit } from "../audit";
 import { renderEmail, sendEmail } from "../email";
 import { buildOrderReceipt } from "../receipt";
@@ -464,6 +465,8 @@ export async function fulfilPayment(paymentId: string) {
       if (u?.verified) libraryUserId = u.id;
     }
 
+    let platformMinor = 0;
+    let authorMinor = 0;
     for (const item of items) {
       if (item.format === "digital") {
         await tx
@@ -478,6 +481,8 @@ export async function fulfilPayment(paymentId: string) {
       }
 
       const split = splitRevenue(item.lineTotalMinor, commissionBps);
+      platformMinor += split.platformMinor;
+      authorMinor += split.authorMinor;
       const [earning] = await tx
         .insert(schema.authorEarnings)
         .values({
@@ -530,6 +535,23 @@ export async function fulfilPayment(paymentId: string) {
         href: "/library",
       });
     }
+
+    // Tell the platform's admins about every sale.
+    const admins = await tx
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(and(inArray(schema.users.role, ["admin", "super_admin"]), eq(schema.users.status, "active")));
+    const sale = adminSaleMessage({
+      reference: order.reference,
+      currency: order.currency,
+      totalMinor: order.totalMinor,
+      platformMinor,
+      authorMinor,
+      customerName: order.customerName,
+      items: items.map((i) => ({ title: i.titleSnapshot, format: i.format, quantity: i.quantity })),
+    });
+    for (const a of admins) pendingNotifications.push({ userId: a.id, ...sale });
+
     await notify(pendingNotifications, tx);
     await tx.insert(schema.auditLogs).values({
       action: "order.paid",
