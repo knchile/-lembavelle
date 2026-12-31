@@ -11,6 +11,7 @@ import { Alert, StatusBadge } from "@/components/ui/misc";
 import { formatMoney } from "@/lib/money";
 import { StatusPoller } from "./status-poller";
 import { RetryPaymentForm } from "./retry-form";
+import { PixelEventTracker } from "@/components/analytics/pixel-event";
 
 export const metadata: Metadata = { title: "Order status", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -38,6 +39,21 @@ export default async function OrderStatusPage({
 
   return (
     <div className="container-page max-w-3xl py-14 md:py-20">
+      {/* Fired only when the server has confirmed payment (order.status from the database, set by the verified Lipila callback). */}
+      {paid && (
+        <PixelEventTracker
+          event="Purchase"
+          eventId={order.reference}
+          onceKey={`purchase_${order.reference}`}
+          params={{
+            content_ids: items.map((i) => i.bookId),
+            content_type: "product",
+            num_items: items.reduce((n, i) => n + i.quantity, 0),
+            value: order.totalMinor / 100,
+            currency: order.currency,
+          }}
+        />
+      )}
       <div className="border hairline bg-white p-6 sm:p-10">
         <div className="flex items-start gap-4">
           {paid ? <CheckCircle2 className="mt-1 shrink-0 text-success" size={32} /> : failed ? <XCircle className="mt-1 shrink-0 text-danger" size={32} /> : <Clock className="mt-1 shrink-0 text-warning" size={32} />}

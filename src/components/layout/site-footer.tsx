@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSettings } from "@/server/settings";
 import { Logo } from "@/components/ui/logo";
+import { CookieSettingsLink } from "@/components/analytics/meta-pixel";
 
 const SOCIAL_LABELS: Record<string, string> = {
   facebook: "Facebook",
@@ -74,7 +75,15 @@ export async function SiteFooter() {
       <div className="border-t border-ivory/10">
         <div className="container-page flex flex-col gap-2 py-6 text-xs text-ivory/55 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Lembavelle, a product of Ntangi Technologies. All rights reserved.</p>
-          <p>Made in Zambia · Payments secured by Lipila</p>
+          <p>
+            Made in Zambia · Payments secured by Lipila
+            {settings.meta_pixel_id && (
+              <>
+                {" · "}
+                <CookieSettingsLink className="underline-offset-4 hover:text-ivory hover:underline" />
+              </>
+            )}
+          </p>
         </div>
       </div>
     </footer>

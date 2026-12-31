@@ -13,6 +13,8 @@ export type Settings = {
   site_announcement: string;
   social_links: Record<string, string>;
   contact_email: string;
+  /** Meta (Facebook) Pixel ID. Empty = pixel off. Public value, not a secret. */
+  meta_pixel_id: string;
 };
 
 export const SETTING_DEFAULTS: Settings = {
@@ -37,6 +39,7 @@ export const SETTING_DEFAULTS: Settings = {
     tiktok: "",
   },
   contact_email: "knchile@gmail.com",
+  meta_pixel_id: "",
 };
 export type SettingKey = keyof Settings;
 

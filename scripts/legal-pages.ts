@@ -28,7 +28,7 @@ Ntangi Technologies, Lusaka, Zambia, is the data controller for the personal dat
 
 - **Reading activity:** the books in your library, your reading position and progress, and the number of downloads where an author allows downloads.
 - **Security and technical data:** your IP address and browser type when you sign in or take important actions, kept in security and audit logs to protect accounts and detect fraud.
-- **Campaign information:** if you arrive through one of our advertisements or tagged links, we record the campaign name and source (for example, "facebook") so that we know which campaigns work. We do not use third-party advertising or tracking pixels.
+- **Campaign information:** if you arrive through one of our advertisements or tagged links, we record the campaign name and source (for example, "facebook") so that we know which campaigns work. If you accept advertising cookies on our cookie banner, the Meta (Facebook) Pixel also tells Meta which pages and books you viewed, and when you add to cart, check out, buy or sign up (see section 8).
 
 ## 3. Why we use your data, and our lawful basis
 
@@ -53,6 +53,7 @@ We share personal data only where necessary, and only with:
 - **Our payment provider, Lipila**, which processes mobile money and card payments on our behalf.
 - **Hosting and storage providers**, which run the Platform, store its database and keep book files and images in private storage.
 - **Our email provider**, which delivers account, order and notification emails.
+- **Meta Platforms (Facebook and Instagram)**, only if you accept advertising cookies: the Meta Pixel sends Meta the pages and books you view and events such as purchases (order value, book identifiers and an order reference, never your name, email, phone or payment details), together with technical data such as your IP address and browser. Meta uses this to measure and improve our adverts, under its own privacy policy.
 - **Authors, in a limited way:** authors see their sales totals, order references and earnings. **Authors never see readers' names, email addresses, phone numbers or payment details.** Public reviews show the name on the reviewer's account.
 - **Authorities**, where the law requires it, or where necessary to protect the rights, property or safety of our users or the public.
 
@@ -83,8 +84,10 @@ We use only a small number of cookies, all set by Lembavelle itself:
 | Session | Keeps you signed in | 30 days, or until you sign out |
 | Cart | Remembers your basket when you are not signed in | 60 days |
 | Campaign | Records which advertisement or link brought you to us | 30 days |
+| Cookie choice | Remembers whether you accepted or declined advertising cookies | 12 months |
+| Meta Pixel (only if you accept) | Set by Meta to measure our Facebook and Instagram adverts | Up to 90 days, under Meta's policy |
 
-The online reader also saves your theme and font size in your browser so they stay as you like them. We do not use advertising cookies or third-party analytics cookies. You can block or delete cookies in your browser settings, but signing in and checkout will not work without the session and cart cookies.
+The online reader also saves your theme and font size in your browser so they stay as you like them. Advertising cookies are used only if you press "Accept" on our cookie banner; we never load them on your library, account, download or reading pages. You can change your choice at any time with "Cookie settings" at the bottom of every page. We do not use any other third-party analytics cookies. You can block or delete cookies in your browser settings, but signing in and checkout will not work without the session and cart cookies.
 
 ## 9. Your rights
 

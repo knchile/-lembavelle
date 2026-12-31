@@ -71,6 +71,13 @@
       "when": 1798697113578,
       "tag": "0009_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798700000000,
+      "tag": "0010_privacy_meta_pixel",
+      "breakpoints": true
     }
   ]
 }

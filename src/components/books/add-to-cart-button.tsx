@@ -6,6 +6,7 @@ import { Check, Plus, ShoppingBag } from "lucide-react";
 import { addToCartAction } from "@/actions/cart";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { pixelTrack } from "@/lib/meta-pixel";
 
 export function AddToCartButton({
   bookId,
@@ -31,6 +32,7 @@ export function AddToCartButton({
       setError(null);
       const res = await addToCartAction({ bookId, format, quantity });
       if (res.ok) {
+        pixelTrack("AddToCart", { content_ids: [bookId], content_type: "product" });
         setAdded(true);
         setTimeout(() => setAdded(false), 2500);
       } else setError(res.error ?? "Could not add to cart.");

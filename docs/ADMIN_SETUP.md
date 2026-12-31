@@ -118,3 +118,11 @@ The payout is deducted from the author's balance and shows in their earnings his
 - When an author allows downloads, each downloaded PDF is stamped with the same mark: a footer on every page plus a faint diagonal line. The stamped copy is stored per buyer under `stamped/`.
 - EPUB downloads are not stamped.
 - Watermarks deter sharing and help trace leaks to an account. They do not make copying impossible.
+
+## Meta (Facebook) Pixel
+
+1. In Meta Events Manager, create a dataset (pixel) for www.lembavelle.com and copy its ID (a 15–16 digit number).
+2. Paste it into **Admin → Settings → Advertising → Meta (Facebook) Pixel ID** and save. No redeploy is needed; clear the field to switch the pixel off.
+3. Visitors see a cookie banner. The pixel loads only for those who press **Accept**; "No thanks" is remembered for 12 months, and the footer's **Cookie settings** link lets anyone change their mind.
+
+Events sent: `PageView`, `ViewContent` (book pages), `AddToCart`, `InitiateCheckout`, `Purchase` and `CompleteRegistration` (reader and author sign-ups, labelled in `content_name`). `Purchase` fires only on the order page after the server has confirmed payment, once per order, with the order reference as `eventID` and the value in ZMW. Library, account, download, notification and reading pages never send page views, and no names, emails or phone numbers are sent to Meta. The Privacy Policy (migration `0010`) describes all of this.

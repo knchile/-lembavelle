@@ -910,6 +910,10 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
     if (methods.length === 0) return fail("Enable at least one payment method.", fd);
     const contactEmail = String(fd.get("contact_email") ?? "").trim();
     if (!z.string().email().safeParse(contactEmail).success) return fail("Enter a valid contact email.", fd);
+    const pixelId = String(fd.get("meta_pixel_id") ?? "").replace(/\s/g, "");
+    if (pixelId && !/^\d{10,20}$/.test(pixelId)) {
+      return fail("The Meta Pixel ID is the 15–16 digit number shown in Meta Events Manager.", fd, { meta_pixel_id: "Digits only." });
+    }
     const social: Record<string, string> = {};
     for (const k of ["facebook", "instagram", "x", "linkedin", "tiktok"]) {
       const v = String(fd.get(`social_${k}`) ?? "").trim();
@@ -927,6 +931,7 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
       site_announcement: String(fd.get("site_announcement") ?? "").trim().slice(0, 200),
       social_links: social,
       contact_email: contactEmail,
+      meta_pixel_id: pixelId,
     };
     for (const [k, v] of Object.entries(next)) await setSetting(k as keyof Settings, v as never, u.id);
     await audit({

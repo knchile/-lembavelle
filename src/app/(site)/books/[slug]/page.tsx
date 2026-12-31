@@ -17,6 +17,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { formatMoney, minorToDecimalString } from "@/lib/money";
 import { formatDate, plainText, truncate } from "@/lib/utils";
 import { env } from "@/lib/env";
+import { PixelEventTracker } from "@/components/analytics/pixel-event";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -106,6 +107,12 @@ export default async function BookPage({ params }: Props) {
     <div className="container-page py-10 md:py-16">
       {book.status === "published" && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      )}
+      {book.status === "published" && (
+        <PixelEventTracker
+          event="ViewContent"
+          params={{ content_ids: [book.id], content_type: "product", content_name: book.title, value: effective / 100, currency: book.currency }}
+        />
       )}
       {book.status !== "published" && (
         <Alert tone="warning" className="mb-8">

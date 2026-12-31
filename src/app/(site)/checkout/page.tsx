@@ -9,6 +9,7 @@ import { BookCover } from "@/components/books/book-cover";
 import { Alert } from "@/components/ui/misc";
 import { formatMoney } from "@/lib/money";
 import { CheckoutForm } from "./checkout-form";
+import { PixelEventTracker } from "@/components/analytics/pixel-event";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -20,6 +21,16 @@ export default async function CheckoutPage() {
   const total = formatMoney(cart.subtotalMinor, cart.currency);
   return (
     <div className="container-page py-12 md:py-16">
+      <PixelEventTracker
+        event="InitiateCheckout"
+        params={{
+          content_ids: lines.map((l) => l.bookId),
+          content_type: "product",
+          num_items: lines.reduce((n, l) => n + (l.quantity ?? 1), 0),
+          value: cart.subtotalMinor / 100,
+          currency: cart.currency,
+        }}
+      />
       <h1 className="mb-2 text-5xl text-forest">Checkout</h1>
       {!user && (
         <p className="mb-8 text-sm text-ink-soft">

@@ -91,6 +91,17 @@ export default async function AdminSettings() {
             ))}
           </div>
         </Card>
+
+        <Card className="p-6">
+          <h2 className="mb-1 text-2xl text-forest">Advertising</h2>
+          <p className="mb-4 text-sm text-ink-soft">
+            Measures Facebook and Instagram ads. Visitors see a cookie banner and the pixel only runs for those who accept.
+            Tracked events: page views, book views, add to cart, checkout, confirmed purchases and sign-ups. Library, account and reading pages are never tracked.
+          </p>
+          <Field label="Meta (Facebook) Pixel ID" htmlFor="meta_pixel_id" hint="From Meta Events Manager → Data sources. Leave blank to switch the pixel off.">
+            <Input id="meta_pixel_id" name="meta_pixel_id" inputMode="numeric" placeholder="e.g. 123456789012345" defaultValue={s.meta_pixel_id} maxLength={24} />
+          </Field>
+        </Card>
         <SubmitButton>Save settings</SubmitButton>
       </ActionForm>
     </>
