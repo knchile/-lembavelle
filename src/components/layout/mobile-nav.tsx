@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -35,8 +36,10 @@ export function MobileNav({
       >
         <Menu size={22} />
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menu">
+      {/* Portalled to <body>: the header's backdrop-blur makes it the containing
+          block for fixed children, which would clip the drawer to the header. */}
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 flex xl:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-charcoal/40" onClick={() => setOpen(false)} />
           <nav className="relative flex h-full w-[86%] max-w-sm flex-col overflow-y-auto bg-forest px-6 py-6 text-ivory animate-[fade-up_.3s_ease]">
             <div className="mb-8 flex items-center justify-between">
@@ -81,7 +84,8 @@ export function MobileNav({
               )}
             </div>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
