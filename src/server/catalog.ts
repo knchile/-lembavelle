@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { emptyIfNotMigrated } from "@/server/audio";
 import type { BookCardData } from "@/components/books/book-card";
 
 const b = schema.books;
@@ -36,6 +37,20 @@ export async function featuredBooks(limit = 8): Promise<BookCardData[]> {
 
 export async function recentBooks(limit = 10): Promise<BookCardData[]> {
   return baseQuery().where(published).orderBy(desc(b.publishedAt)).limit(limit);
+}
+
+/** Published books that have at least one approved audio chapter. */
+export async function audiobooks(limit = 60): Promise<BookCardData[]> {
+  return baseQuery()
+    .where(
+      and(
+        published,
+        sql`EXISTS (SELECT 1 FROM ${schema.bookAudioTracks} t WHERE t.book_id = ${b.id} AND t.approved)`,
+      ),
+    )
+    .orderBy(desc(b.publishedAt))
+    .limit(limit)
+    .catch(emptyIfNotMigrated);
 }
 
 /** Ranked by actual confirmed sales; manual bestseller flag breaks ties. */

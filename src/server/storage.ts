@@ -1,15 +1,16 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { mkdir, open, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { get as blobGet, head as blobHead, put as blobPut } from "@vercel/blob";
+import { del as blobDel, get as blobGet, head as blobHead, put as blobPut } from "@vercel/blob";
 import { env } from "@/lib/env";
 import { randomToken, signPayload } from "@/lib/crypto";
 
@@ -186,6 +187,55 @@ export async function readBlobStream(key: string) {
   const res = await blobGet(key, { access: "private" });
   if (!res || res.statusCode !== 200) return null;
   return { stream: res.stream, size: res.blob.size, contentType: res.blob.contentType, etag: res.blob.etag };
+}
+
+/** Stream part of a private object (inclusive byte range), only after authorization. */
+export async function readPrivateRange(key: string, start: number, end: number): Promise<ReadableStream<Uint8Array> | null> {
+  const range = `bytes=${start}-${end}`;
+  const driver = privateStorageDriver();
+  if (driver === "s3") {
+    const res = await s3Client().send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Range: range }));
+    return (res.Body?.transformToWebStream() as ReadableStream<Uint8Array> | undefined) ?? null;
+  }
+  if (driver === "blob") {
+    const res = await blobGet(key, { access: "private", headers: { range } });
+    if (!res || res.statusCode !== 200) return null;
+    // Without a content-range header the store ignored the range and sent the whole file.
+    return res.headers.get("content-range") ? res.stream : sliceStream(res.stream, start, end);
+  }
+  if (driver === "local") {
+    const fh = await open(localPrivatePath(key), "r");
+    try {
+      const buf = Buffer.alloc(end - start + 1);
+      const { bytesRead } = await fh.read(buf, 0, buf.length, start);
+      return new Blob([new Uint8Array(buf.subarray(0, bytesRead))]).stream();
+    } finally {
+      await fh.close();
+    }
+  }
+  return null;
+}
+
+function sliceStream(stream: ReadableStream<Uint8Array>, start: number, end: number) {
+  let at = 0;
+  return stream.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        const from = Math.max(0, start - at);
+        const to = Math.min(chunk.length, end + 1 - at);
+        if (to > from) controller.enqueue(chunk.subarray(from, to));
+        at += chunk.length;
+        if (at > end) controller.terminate();
+      },
+    }),
+  );
+}
+
+export async function deletePrivateObject(key: string) {
+  const driver = privateStorageDriver();
+  if (driver === "s3") await s3Client().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+  else if (driver === "blob") await blobDel(key);
+  else if (driver === "local") await rm(localPrivatePath(key), { force: true });
 }
 
 /** Validate file signatures ("magic bytes") — never trust the client MIME type. */

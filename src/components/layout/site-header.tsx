@@ -9,7 +9,8 @@ import { signOutAction } from "@/actions/auth";
 
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/discover", label: "Discover Books" },
+  { href: "/discover", label: "Books" },
+  { href: "/audiobooks", label: "Audiobooks" },
   { href: "/categories", label: "Categories" },
   { href: "/authors", label: "Authors" },
   { href: "/publishers", label: "Publishers" },
@@ -17,6 +18,9 @@ export const NAV_LINKS = [
   { href: "/about", label: "About Us" },
   { href: "/become-an-author", label: "Become an Author" },
 ];
+
+/** The desktop bar is narrow: Home is the logo, and About Us is in the footer. */
+const DESKTOP_LINKS = NAV_LINKS.filter((l) => l.href !== "/" && l.href !== "/about");
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -38,8 +42,8 @@ export async function SiteHeader() {
       <div className="container-page flex h-[72px] items-center gap-4">
         <MobileNav links={NAV_LINKS} accountLinks={accountLinks} signedIn={Boolean(user)} />
         <Logo />
-        <nav aria-label="Primary" className="ml-6 hidden items-center gap-4 xl:flex 2xl:gap-6">
-          {NAV_LINKS.slice(1).map((l) => (
+        <nav aria-label="Primary" className="ml-4 hidden items-center gap-3 xl:flex 2xl:gap-4">
+          {DESKTOP_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="whitespace-nowrap text-[13px] tracking-wide text-ink-soft transition-colors hover:text-forest">
               {l.label}
             </Link>
@@ -55,7 +59,7 @@ export async function SiteHeader() {
               name="q"
               type="search"
               placeholder="Search books, authors…"
-              className="h-10 w-44 rounded-full border border-forest/15 bg-white/70 pl-9 pr-3 text-sm placeholder:text-sage-dark focus:w-56 focus:border-forest focus:outline-none xl:w-36 2xl:w-52"
+              className="h-10 w-44 rounded-full border border-forest/15 bg-white/70 pl-9 pr-3 text-sm placeholder:text-sage-dark focus:w-56 focus:border-forest focus:outline-none xl:w-36 2xl:w-40"
               style={{ transition: "width .3s ease" }}
             />
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sage-dark" />

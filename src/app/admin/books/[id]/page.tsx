@@ -24,6 +24,9 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { BookCover } from "@/components/books/book-cover";
 import { ButtonLink } from "@/components/ui/button";
+import { approveAudiobookAction } from "@/actions/audio";
+import { AudioManager } from "@/components/audio/audio-manager";
+import { audioTracks } from "@/server/audio";
 import { BookFileUpload, ImageUpload } from "@/components/forms/uploads";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert, Badge, Card, StatusBadge } from "@/components/ui/misc";
@@ -74,10 +77,12 @@ export default async function AdminBookPage({
     .where(eq(schema.books.id, id));
   if (!row) notFound();
   const { book, author, profile, category } = row;
-  const [files, categories] = await Promise.all([
+  const [files, categories, tracks] = await Promise.all([
     db.select().from(schema.bookFiles).where(eq(schema.bookFiles.bookId, id)),
     db.select().from(schema.bookCategories).orderBy(asc(schema.bookCategories.name)),
+    audioTracks(id),
   ]);
+  const waitingTracks = tracks.filter((t) => !t.approved).length;
   const inReview = book.status === "submitted" || book.status === "under_review";
   const pending = book.pendingChanges;
   const pendingFields = pending ? Object.keys(pending).filter((k) => !k.startsWith("file_")) : [];
@@ -302,6 +307,30 @@ export default async function AdminBookPage({
               </div>
             )}
           </Card>
+
+          {admin && (
+            <Card className="p-6">
+              <h2 className="mb-1 text-2xl text-forest">Audiobook</h2>
+              <p className="mb-5 text-sm text-ink-soft">
+                Included with the eBook for everyone who buys it. New chapters stay hidden from readers until you approve them here; approving the book does not approve its audio.
+              </p>
+              {tracks.length > 0 && (
+                <ActionForm action={approveAudiobookAction} className="mb-5">
+                  <input type="hidden" name="bookId" value={book.id} />
+                  {waitingTracks > 0 && (
+                    <SubmitButton pendingLabel="Approving…" confirm="Have you listened to the chapters? Buyers can hear them straight away.">
+                      Approve {waitingTracks} {waitingTracks === 1 ? "chapter" : "chapters"}
+                    </SubmitButton>
+                  )}
+                </ActionForm>
+              )}
+              <AudioManager
+                bookId={book.id}
+                canEditLive
+                tracks={tracks.map((t) => ({ id: t.id, position: t.position, title: t.title, durationSeconds: t.durationSeconds, isSample: t.isSample, approved: t.approved }))}
+              />
+            </Card>
+          )}
 
           {inReview && (
             <Card className="p-6">

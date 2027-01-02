@@ -308,6 +308,30 @@ export const bookFiles = pgTable(
   (t) => [uniqueIndex("book_files_book_kind_idx").on(t.bookId, t.kind, t.pending)],
 );
 
+/** Audiobook chapters, one audio file each. Included with the eBook for buyers. */
+export const bookAudioTracks = pgTable(
+  "book_audio_tracks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bookId: uuid("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: varchar("mime_type", { length: 120 }).notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    /** Reported by the uploader's browser; for display only. */
+    durationSeconds: integer("duration_seconds"),
+    /** Anyone can listen to this chapter on the book's page. */
+    isSample: boolean("is_sample").notNull().default(false),
+    /** Readers only ever get chapters an administrator has approved. */
+    approved: boolean("approved").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("book_audio_tracks_book_idx").on(t.bookId, t.position)],
+);
+
 export const bookReviews = pgTable(
   "book_reviews",
   {

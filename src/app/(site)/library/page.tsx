@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, Download } from "lucide-react";
+import { BookOpen, Download, Headphones } from "lucide-react";
 import { requireUser } from "@/server/auth";
+import { booksWithAudio } from "@/server/audio";
 import { getLibrary } from "@/server/library";
 import { getSetting } from "@/server/settings";
 import { BookCover } from "@/components/books/book-cover";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const user = await requireUser({ next: "/library" });
-  const [books, limit, { denied }] = await Promise.all([getLibrary(user), getSetting("download_limit"), searchParams]);
+  const [books, limit, { denied }, withAudio] = await Promise.all([getLibrary(user), getSetting("download_limit"), searchParams, booksWithAudio()]);
   const continueReading = books.find((b) => b.percent && b.percent > 0 && b.percent < 100);
   return (
     <div className="container-page py-12 md:py-16">
@@ -64,6 +65,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               <p className="mt-1 text-[11px] text-sage-dark">
                 {b.percent ? `${b.percent}% read` : "Not started"} · bought {formatDate(b.purchasedAt, { day: "numeric", month: "short", year: "numeric" })}
               </p>
+              {withAudio.has(b.bookId) && (
+                <ButtonLink href={`/listen/${b.bookId}`} size="sm" variant="secondary" className="mt-3">
+                  <Headphones size={14} /> Listen
+                </ButtonLink>
+              )}
               <div className="mt-3 flex gap-2">
                 <ButtonLink href={`/read/${b.bookId}`} size="sm" className="flex-1">
                   <BookOpen size={14} /> Read

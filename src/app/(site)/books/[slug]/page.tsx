@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq, sql } from "drizzle-orm";
-import { BookOpen, Download, Globe2, ShieldCheck } from "lucide-react";
+import { BookOpen, Download, Globe2, Headphones, ShieldCheck } from "lucide-react";
 import { db, schema } from "@/db";
 import { bookBySlug, relatedBooks, visibleReviews } from "@/server/catalog";
+import { approvedAudioTracks } from "@/server/audio";
+import { formatLength } from "@/lib/audio-format";
 import { getCurrentUser, isStaffRole } from "@/server/auth";
 import { BookCover } from "@/components/books/book-cover";
 import { BookCard, Price } from "@/components/books/book-card";
@@ -50,7 +52,7 @@ export default async function BookPage({ params }: Props) {
   const isStaff = user ? isStaffRole(user.role) : false;
   if (book.status !== "published" && !isOwner && !isStaff) notFound();
 
-  const [reviews, related, sample, owned] = await Promise.all([
+  const [reviews, related, sample, owned, tracks] = await Promise.all([
     visibleReviews(book.id),
     relatedBooks(book, 5),
     db
@@ -68,7 +70,10 @@ export default async function BookPage({ params }: Props) {
             ),
           )
       : Promise.resolve([]),
+    approvedAudioTracks(book.id),
   ]);
+  const audioSample = tracks.find((t) => t.isSample);
+  const audioLength = tracks.every((t) => t.durationSeconds !== null) ? tracks.reduce((n, t) => n + (t.durationSeconds ?? 0), 0) : 0;
   const ownsBook = owned.length > 0;
   const myReview = user ? reviews.find((r) => r.userId === user.id) : undefined;
   const rating = book.ratingAverage / 100;
@@ -144,6 +149,14 @@ export default async function BookPage({ params }: Props) {
                 <BookOpen size={16} /> Read a preview
               </ButtonLink>
             )}
+            {audioSample && book.status === "published" && (
+              <div className="mt-6">
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium text-forest">
+                  <Headphones size={16} /> Listen to a sample
+                </p>
+                <audio controls preload="none" src={`/api/audio/${audioSample.id}`} aria-label={`Audio sample: ${audioSample.title}`} className="w-full" />
+              </div>
+            )}
           </div>
         </div>
 
@@ -174,6 +187,11 @@ export default async function BookPage({ params }: Props) {
                 <ButtonLink href={`/read/${book.id}`} size="lg">
                   <BookOpen size={17} /> Read now
                 </ButtonLink>
+                {tracks.length > 0 && (
+                  <ButtonLink href={`/listen/${book.id}`} size="lg">
+                    <Headphones size={17} /> Listen now
+                  </ButtonLink>
+                )}
                 <ButtonLink href="/library" variant="secondary" size="lg">
                   Go to library
                 </ButtonLink>
@@ -181,7 +199,7 @@ export default async function BookPage({ params }: Props) {
             ) : (
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <p className="eyebrow mb-2">eBook</p>
+                  <p className="eyebrow mb-2">{tracks.length > 0 ? "eBook + audiobook" : "eBook"}</p>
                   <Price priceMinor={book.priceMinor} promoPriceMinor={book.promoPriceMinor} currency={book.currency} className="text-2xl" />
                   <AddToCartButton bookId={book.id} className="mt-4" label={book.status === "published" ? "Add to cart" : "Not yet available"} />
                 </div>
@@ -205,6 +223,11 @@ export default async function BookPage({ params }: Props) {
               <li className="flex items-center gap-1.5">
                 <Globe2 size={14} /> Read online on any device
               </li>
+              {tracks.length > 0 && (
+                <li className="flex items-center gap-1.5">
+                  <Headphones size={14} /> Audiobook included{audioLength > 0 && ` (${formatLength(audioLength)})`}
+                </li>
+              )}
               {book.allowDownload && (
                 <li className="flex items-center gap-1.5">
                   <Download size={14} /> Download included

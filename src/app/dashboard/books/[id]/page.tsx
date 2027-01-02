@@ -15,6 +15,8 @@ import { PageHeader } from "@/components/layout/dashboard-shell";
 import { BookForm } from "@/components/books/book-form";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { AudioManager } from "@/components/audio/audio-manager";
+import { audioTracks } from "@/server/audio";
 import { BookFileUpload } from "@/components/forms/uploads";
 import { Alert, StatusBadge } from "@/components/ui/misc";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
@@ -36,9 +38,10 @@ export default async function EditBookPage({ params, searchParams }: { params: P
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [book] = await db.select().from(schema.books).where(and(eq(schema.books.id, id), eq(schema.books.authorId, user.id)));
   if (!book) notFound();
-  const [categories, files] = await Promise.all([
+  const [categories, files, tracks] = await Promise.all([
     db.select({ id: schema.bookCategories.id, name: schema.bookCategories.name }).from(schema.bookCategories).orderBy(schema.bookCategories.sortOrder),
     db.select().from(schema.bookFiles).where(eq(schema.bookFiles.bookId, book.id)),
+    audioTracks(book.id),
   ]);
   const fileFor = (kind: "epub" | "pdf" | "sample") => {
     const f = files.find((x) => x.kind === kind && x.pending) ?? files.find((x) => x.kind === kind);
@@ -158,6 +161,19 @@ export default async function EditBookPage({ params, searchParams }: { params: P
             <BookFileUpload bookId={book.id} kind="sample" accept=".epub,.pdf,application/epub+zip,application/pdf" existing={fileFor("sample")} disabled={inReview} />
           </div>
         </div>
+      </section>
+
+      <section className="mb-12 space-y-4">
+        <h2 className="text-2xl text-forest">Audiobook (optional)</h2>
+        <p className="text-sm text-ink-soft">
+          Readers who buy your book can also listen to it. Record it yourself, or use a narrator whose permission you have. Our team listens before chapters go live. Tick
+          &ldquo;Free sample&rdquo; on one short chapter so visitors can hear it before they buy.
+        </p>
+        <AudioManager
+          bookId={book.id}
+          canEditLive={false}
+          tracks={tracks.map((t) => ({ id: t.id, position: t.position, title: t.title, durationSeconds: t.durationSeconds, isSample: t.isSample, approved: t.approved }))}
+        />
       </section>
 
       <BookForm

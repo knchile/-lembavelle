@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = env.appUrl;
-  const staticPaths = ["", "/discover", "/categories", "/authors", "/publishers", "/about", "/become-an-author", "/reading-room", "/contact", "/terms", "/privacy"];
+  const staticPaths = ["", "/discover", "/audiobooks", "/categories", "/authors", "/publishers", "/about", "/become-an-author", "/reading-room", "/contact", "/terms", "/privacy"];
   const [books, authors, categories, articles] = await Promise.all([
     db.select({ slug: schema.books.slug, updatedAt: schema.books.updatedAt }).from(schema.books).where(eq(schema.books.status, "published")),
     db

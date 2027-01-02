@@ -10,6 +10,7 @@ A publishing and book-selling marketplace for independent African authors. Autho
 | --- | --- |
 | **Storefront** | Home (featured, categories, featured authors, recent, bestsellers by real sales, Reading Room, newsletter), Discover with filters/sort/search, category, author and publisher pages, book pages with Schema.org `Book` data, previews |
 | **Readers** | Registration with email verification, guest checkout, library, online EPUB/PDF reader (font size, light/sepia/dark, TOC, bookmarks, resume position), limited downloads, verified-purchase reviews, follow authors, notifications |
+| **Audiobooks** | One file per chapter, free sample chapter, admin approval, browser player with chapters, speed and resume. Included with the eBook |
 | **Authors** | Author registration, public profile, book submission (drafts → review → published), staged edits to live books, sales and earnings dashboards, withdrawal requests |
 | **Payments** | Lipila mobile money (MTN, Airtel, Zamtel) and card. Payments are verified on the server, webhooks are signed and de-duplicated, fulfilment is idempotent, and a reconciliation cron catches missed callbacks. Payment success is never simulated |
 | **Finance** | Immutable per-sale earnings ledger with a configurable commission (default 80% author / 20% platform), a holding period, a minimum withdrawal and manual payouts. Duplicate payments are flagged for refund |

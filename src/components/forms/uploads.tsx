@@ -38,6 +38,17 @@ async function uploadToBlob(target: BlobTarget, file: File, onProgress: (p: numb
   });
 }
 
+/** Send a file to whichever private storage the server chose. */
+export async function sendToStorage(
+  target: BlobTarget | { provider?: undefined; url: string; headers?: Record<string, string> },
+  file: File,
+  contentType: string,
+  onProgress: (p: number) => void,
+) {
+  if (target.provider === "vercel-blob") await uploadToBlob(target, file, onProgress);
+  else await putWithProgress(target.url, file, target.headers ?? { "Content-Type": contentType }, onProgress);
+}
+
 /** Uploads an image directly to Cloudinary (or local storage in dev) and stores its URL in a hidden input. */
 export function ImageUpload({
   name,
@@ -164,8 +175,7 @@ export function BookFileUpload({
       });
       const target = await res.json();
       if (!res.ok) throw new Error(target.error ?? "Upload failed.");
-      if (target.provider === "vercel-blob") await uploadToBlob(target, f, setProgress);
-      else await putWithProgress(target.url, f, target.headers ?? { "Content-Type": contentType }, setProgress);
+      await sendToStorage(target, f, contentType, setProgress);
       const done = await fetch("/api/uploads/book-file/complete", {
         method: "POST",
         headers: { "content-type": "application/json" },

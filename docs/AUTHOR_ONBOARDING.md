@@ -15,6 +15,7 @@ This guide covers publishing on lembavelle. It can be adapted into a public FAQ 
 | --- | --- |
 | Manuscript | **EPUB** is preferred because it reflows on phones. PDF is accepted (max 150 MB). You can upload both. |
 | Preview (optional) | A short sample (EPUB or PDF) that anyone can read before buying. |
+| Audiobook (optional) | One MP3 or M4A file per chapter, max 80 MB each, with numbered file names (01, 02, 03). Buyers of the eBook can listen too. Our team approves the audio before it goes live. |
 | Cover | JPG, PNG or WebP, ideally 1600×2400 px (2:3 ratio), max 5 MB. |
 | Description | At least 80 characters. Basic formatting is supported (**bold**, *italic*, lists). |
 | Metadata | Category, genre, language, keywords, ISBN (optional), publication date, edition, page count. |

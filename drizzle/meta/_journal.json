@@ -85,6 +85,13 @@
       "when": 1798701000000,
       "tag": "0011_privacy_meta_pixel",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798878231044,
+      "tag": "0012_audiobooks",
+      "breakpoints": true
     }
   ]
 }
